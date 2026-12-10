@@ -1,18 +1,21 @@
 ﻿#if UNITY_EDITOR
 using System;
+using System.Collections;
+using System.Reflection;
 using UnityEditor;
 using UnityEngine;
 
 namespace SecureValue.Unity
 {
 	/// <summary>
-	/// Base for Secure* inspector drawers: decrypts the serialized storage
-	/// words, draws a single native control for the plaintext value, and
-	/// re-encrypts back into the serialized array on change.
+	/// Draws the live wrapper's value and replaces the wrapper when edited.
 	/// </summary>
 	internal abstract class SecureValueDrawer<TWrapper, TValue> : PropertyDrawer
 		where TWrapper : struct, ISecureSerialization
 	{
+		private string cachedPath;
+		private string[] pathParts;
+
 		protected abstract TValue Get(TWrapper wrapper);
 		protected abstract TWrapper SetValue(TValue value);
 		protected abstract void DrawControl(
@@ -34,7 +37,18 @@ namespace SecureValue.Unity
 			{
 				return;
 			}
-			var wrapper = (TWrapper)fieldInfo.GetValue(target);
+			string path = property.propertyPath;
+			if (cachedPath != path)
+			{
+				pathParts = path.Split('.');
+				cachedPath = path;
+			}
+			var parts = pathParts;
+			TWrapper wrapper = default;
+			if (!TryAccess(target, parts, 0, false, ref wrapper))
+			{
+				return;
+			}
 			TValue value;
 			try
 			{
@@ -55,10 +69,83 @@ namespace SecureValue.Unity
 				{
 					TWrapper updated = SetValue(v);
 					Undo.RecordObject(target, "Edit Secure Value");
-					fieldInfo.SetValue(target, updated);
-					EditorUtility.SetDirty(target);
+					if (TryAccess(target, parts, 0, true, ref updated))
+					{
+						EditorUtility.SetDirty(target);
+					}
 				}
 			);
+		}
+
+		// SerializedProperty uses "Array.data[i]" for both arrays and lists.
+		private bool TryAccess(object owner, string[] parts, int offset, bool write, ref TWrapper value)
+		{
+			FieldInfo field = null;
+			IList list = null;
+			int index = 0;
+			object child;
+			if (owner is IList elements && parts[offset] == "Array" && offset + 1 < parts.Length)
+			{
+				string element = parts[++offset];
+				if (!element.StartsWith("data[", StringComparison.Ordinal)
+					|| !element.EndsWith("]", StringComparison.Ordinal)
+					|| !int.TryParse(element.AsSpan(5, element.Length - 6), out index)
+					|| index < 0 || index >= elements.Count)
+				{
+					return false;
+				}
+				list = elements;
+				child = list[index];
+			}
+			else
+			{
+				field = offset == parts.Length - 1 ? fieldInfo : null;
+				for (Type type = owner.GetType(); field == null && type != null; type = type.BaseType)
+				{
+					field = type.GetField(parts[offset], BindingFlags.Instance | BindingFlags.Public
+						| BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
+				}
+				if (field == null)
+				{
+					return false;
+				}
+				child = field.GetValue(owner);
+			}
+
+			if (offset == parts.Length - 1)
+			{
+				if (!(child is TWrapper current))
+				{
+					return false;
+				}
+				if (!write)
+				{
+					value = current;
+					return true;
+				}
+				child = value;
+			}
+			else
+			{
+				if (child == null || !TryAccess(child, parts, offset + 1, write, ref value))
+				{
+					return false;
+				}
+				// Reflection boxes structs. Copy each changed struct back into its parent.
+				if (!write || !child.GetType().IsValueType)
+				{
+					return true;
+				}
+			}
+			if (list != null)
+			{
+				list[index] = child;
+			}
+			else
+			{
+				field.SetValue(owner, child);
+			}
+			return true;
 		}
 
 		/// <summary>Single control-row height; multi-row drawers override this.</summary>
