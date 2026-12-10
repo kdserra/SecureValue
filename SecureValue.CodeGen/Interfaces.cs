@@ -45,14 +45,7 @@ internal static class Interfaces
 			sb.Append(Doc($"Compares the decrypted value with a plain {primitive} value."));
 			sb.Append(Inline);
 			sb.Append($"\t\tint IComparable<{primitive}>.CompareTo({primitive} other) =>\n");
-			if (primitive == "string")
-			{
-				sb.Append("\t\t\tDecrypted.CompareTo(other ?? string.Empty);\n");
-			}
-			else
-			{
-				sb.Append("\t\t\tDecrypted.CompareTo(other);\n");
-			}
+			sb.Append("\t\t\tDecrypted.CompareTo(other);\n");
 		}
 	}
 

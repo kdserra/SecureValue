@@ -106,17 +106,14 @@ namespace SecureValue.Unity
 
 		private void LoadFromSerialized(uint[]? packed)
 		{
-			if (packed == null || packed.Length == 0)
+			Span<ulong> words = stackalloc ulong[12];
+			if (!SerializationFormat.TryUnpack(packed, words))
 			{
 				this = default;
 				return;
 			}
-			Span<ulong> words = stackalloc ulong[12];
-			if (SerializationFormat.TryUnpack(packed, words))
-			{
-				KeySet saveKey = KeySet.FromWords(words.Slice(8));
-				_cell.RestoreStorageWords(words, saveKey);
-			}
+			KeySet saveKey = KeySet.FromWords(words.Slice(8));
+			_cell.RestoreStorageWords(words, saveKey);
 		}
 
 		/// <summary>Converts a plain RectInt value into its secured form.</summary>

@@ -24,9 +24,15 @@ namespace SecureValue.Unity.Tests
 		public class Recipe : ScriptableObject
 		{
 			public SecureInt direct = 2;
-			public Tier[] tiers = { new Tier(), new Tier { level = 3 } };
+			public Tier[] tiers =
+			{
+				new Tier(),
+				new Tier { level = 3 },
+			};
 			public List<Slot> slots = new List<Slot> { new Slot { count = 4 } };
 			public SecureInt[] values = { 5, 6 };
+			public SecureVector3 vector;
+			public SecureDateTimeOffset timestamp;
 		}
 
 		private class EditingDrawer : SecureIntDrawer
@@ -34,7 +40,12 @@ namespace SecureValue.Unity.Tests
 			public int displayed;
 			public bool mixed;
 
-			protected override void DrawControl(Rect position, GUIContent label, int value, Action<int> write)
+			protected override void DrawControl(
+				Rect position,
+				GUIContent label,
+				int value,
+				Action<int> write
+			)
 			{
 				displayed = value;
 				mixed = EditorGUI.showMixedValue;
@@ -46,9 +57,18 @@ namespace SecureValue.Unity.Tests
 		public void DateTimeDrawerPreservesTheKindOfRoundTripInput()
 		{
 			var utc = new DateTime(2026, 11, 1, 5, 30, 0, DateTimeKind.Utc);
-			foreach (var input in new[] { utc, utc.ToLocalTime(), DateTime.SpecifyKind(utc, DateTimeKind.Unspecified) })
+			foreach (
+				var input in new[]
+				{
+					utc,
+					utc.ToLocalTime(),
+					DateTime.SpecifyKind(utc, DateTimeKind.Unspecified),
+				}
+			)
 			{
-				Assert.True(SecureDateTimeDrawer.TryParseInput(input.ToString("O"), out var result));
+				Assert.True(
+					SecureDateTimeDrawer.TryParseInput(input.ToString("O"), out var result)
+				);
 				Assert.That(result.Kind, Is.EqualTo(input.Kind));
 				SecureDateTime wrapped = result;
 				Assert.That(wrapped.Decrypted.ToBinary(), Is.EqualTo(input.ToBinary()));
@@ -63,7 +83,9 @@ namespace SecureValue.Unity.Tests
 			try
 			{
 				second.tiers[1].level = 8;
-				using var serialized = new SerializedObject(new UnityEngine.Object[] { first, second });
+				using var serialized = new SerializedObject(
+					new UnityEngine.Object[] { first, second }
+				);
 				var property = serialized.FindProperty("tiers.Array.data[1].level");
 				var drawer = new EditingDrawer();
 				Undo.IncrementCurrentGroup();
@@ -81,6 +103,87 @@ namespace SecureValue.Unity.Tests
 				UnityEngine.Object.DestroyImmediate(first);
 				UnityEngine.Object.DestroyImmediate(second);
 			}
+		}
+
+		[Test]
+		public void MultiObjectEditPreservesUntouchedAxesEvenWhenMatchingTheFirstX()
+		{
+			var first = ScriptableObject.CreateInstance<Recipe>();
+			var second = ScriptableObject.CreateInstance<Recipe>();
+			try
+			{
+				first.vector = new Vector3(1, 2, 3);
+				second.vector = new Vector3(4, 5, 6);
+				using var serialized = new SerializedObject(
+					new UnityEngine.Object[] { first, second }
+				);
+				var drawer = new EditFirstAxis();
+				var property = serialized.FindProperty("vector");
+				drawer.OnGUI(default, property, GUIContent.none);
+				Assert.AreEqual(new Vector3(1, 5, 6), second.vector.Decrypted);
+				drawer.x = 9;
+				drawer.OnGUI(default, property, GUIContent.none);
+				Assert.AreEqual(new Vector3(9, 2, 3), first.vector.Decrypted);
+				Assert.AreEqual(new Vector3(9, 5, 6), second.vector.Decrypted);
+			}
+			finally
+			{
+				UnityEngine.Object.DestroyImmediate(first);
+				UnityEngine.Object.DestroyImmediate(second);
+			}
+		}
+
+		private sealed class EditFirstAxis : SecureVector3UnityDrawer
+		{
+			public int x = 1;
+
+			protected override void DrawComponents(
+				Rect position,
+				GUIContent label,
+				Vector3[] values,
+				bool mixedPresence,
+				Action<int, double> write
+			) => write(0, x);
+		}
+
+		[Test]
+		public void TimestampSelectionShowsDifferentOffsetsAsMixed()
+		{
+			var first = ScriptableObject.CreateInstance<Recipe>();
+			var second = ScriptableObject.CreateInstance<Recipe>();
+			try
+			{
+				var instant = new DateTimeOffset(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
+				first.timestamp = instant;
+				second.timestamp = instant.ToOffset(TimeSpan.FromHours(2));
+				using var serialized = new SerializedObject(
+					new UnityEngine.Object[] { first, second }
+				);
+				var drawer = new InspectOffset();
+				var property = serialized.FindProperty("timestamp");
+				drawer.OnGUI(default, property, GUIContent.none);
+				Assert.That(drawer.mixed, Is.True);
+				second.timestamp = instant;
+				drawer.OnGUI(default, property, GUIContent.none);
+				Assert.That(drawer.mixed, Is.False);
+			}
+			finally
+			{
+				UnityEngine.Object.DestroyImmediate(first);
+				UnityEngine.Object.DestroyImmediate(second);
+			}
+		}
+
+		private sealed class InspectOffset : SecureDateTimeOffsetDrawer
+		{
+			public bool mixed;
+
+			protected override void DrawControl(
+				Rect position,
+				GUIContent label,
+				DateTimeOffset value,
+				Action<DateTimeOffset> write
+			) => mixed = EditorGUI.showMixedValue;
 		}
 
 		[Test]

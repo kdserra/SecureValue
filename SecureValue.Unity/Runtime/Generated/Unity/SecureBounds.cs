@@ -116,18 +116,15 @@ namespace SecureValue.Unity
 
 		private void LoadFromSerialized(uint[]? packed)
 		{
-			if (packed == null || packed.Length == 0)
+			Span<ulong> words = stackalloc ulong[18];
+			if (!SerializationFormat.TryUnpack(packed, words))
 			{
 				this = default;
 				return;
 			}
-			Span<ulong> words = stackalloc ulong[18];
-			if (SerializationFormat.TryUnpack(packed, words))
-			{
-				KeySet saveKey = KeySet.FromWords(words.Slice(14));
-				_cellA.RestoreStorageWords(words, saveKey);
-				_cellB.RestoreStorageWords(words.Slice(8), saveKey);
-			}
+			KeySet saveKey = KeySet.FromWords(words.Slice(14));
+			_cellA.RestoreStorageWords(words, saveKey);
+			_cellB.RestoreStorageWords(words.Slice(8), saveKey);
 		}
 
 		/// <summary>Converts a plain Bounds value into its secured form.</summary>

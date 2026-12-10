@@ -11,6 +11,8 @@ namespace SecureValue.Unity
 	[CustomPropertyDrawer(typeof(SecureMatrix4x4))]
 	internal class SecureMatrix4x4UnityDrawer : SecureValueDrawer<SecureMatrix4x4, Matrix4x4>
 	{
+		protected override InspectorComponents<Matrix4x4> Components => ComponentLayouts.Matrix4x4;
+
 		protected override Matrix4x4 Get(SecureMatrix4x4 wrapper) => wrapper;
 
 		protected override SecureMatrix4x4 SetValue(Matrix4x4 value) => value;

@@ -50,7 +50,7 @@ namespace SecureValue
 		/// <summary>Compares the decrypted value with a plain string value.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		int IComparable<string>.CompareTo(string other) =>
-			Decrypted.CompareTo(other ?? string.Empty);
+			Decrypted.CompareTo(other);
 
 		/// <summary>Returns the type code of the wrapped primitive type.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]

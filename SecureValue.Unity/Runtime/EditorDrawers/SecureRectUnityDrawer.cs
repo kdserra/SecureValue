@@ -11,6 +11,8 @@ namespace SecureValue.Unity
 	[CustomPropertyDrawer(typeof(SecureRect))]
 	internal class SecureRectUnityDrawer : SecureValueDrawer<SecureRect, Rect>
 	{
+		protected override InspectorComponents<Rect> Components => ComponentLayouts.Rect;
+
 		protected override Rect Get(SecureRect wrapper) => wrapper;
 
 		protected override SecureRect SetValue(Rect value) => value;

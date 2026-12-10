@@ -84,17 +84,14 @@ namespace SecureValue.Numerics
 
 		private void LoadFromSerialized(uint[]? packed)
 		{
-			if (packed == null || packed.Length == 0)
+			Span<ulong> words = stackalloc ulong[10];
+			if (!SerializationFormat.TryUnpack(packed, words))
 			{
 				this = default;
 				return;
 			}
-			Span<ulong> words = stackalloc ulong[10];
-			if (SerializationFormat.TryUnpack(packed, words))
-			{
-				KeySet saveKey = KeySet.FromWords(words.Slice(6));
-				_cell.RestoreStorageWords(words, saveKey);
-			}
+			KeySet saveKey = KeySet.FromWords(words.Slice(6));
+			_cell.RestoreStorageWords(words, saveKey);
 		}
 
 #if UNITY_5_3_OR_NEWER

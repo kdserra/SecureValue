@@ -50,6 +50,10 @@ public class SerializationCorpusTests
 					var unset = (ISecureSerialization)Activator.CreateInstance(wrapperType)!;
 					target.LoadFromSerialized(unset.SaveToSerialized());
 					Assert.True(target.IsUnset, wrapperType.Name);
+					target.LoadFromSerialized(serialized);
+					Assert.False(target.IsUnset, wrapperType.Name);
+					target.LoadFromSerialized(new uint[1]);
+					Assert.True(target.IsUnset, wrapperType.Name);
 				}
 			}
 		}

@@ -11,6 +11,8 @@ namespace SecureValue.Unity
 	[CustomPropertyDrawer(typeof(SecureBounds))]
 	internal class SecureBoundsUnityDrawer : SecureValueDrawer<SecureBounds, Bounds>
 	{
+		protected override InspectorComponents<Bounds> Components => ComponentLayouts.Bounds;
+
 		protected override Bounds Get(SecureBounds wrapper) => wrapper;
 
 		protected override SecureBounds SetValue(Bounds value) => value;

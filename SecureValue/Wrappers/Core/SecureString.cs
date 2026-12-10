@@ -240,24 +240,16 @@ namespace SecureValue
 
 		private void LoadFromSerialized(uint[]? packed)
 		{
-			if (packed == null || packed.Length == 0)
-			{
-				this = default;
-				return;
-			}
 			// Dual halves, each [salt, ciphers, tag, key] + the length prefix.
 			// Minimum: 1 + 2 * (2 * (0 + 2 + KeySet.WordCount)) = 25 uints.
-			if (packed.Length < 25 || (packed.Length - 1) % 4 != 0)
+			if (packed == null || packed.Length < 25 || (packed.Length - 1) % 4 != 0)
 			{
+				this = default;
 				return;
 			}
 			_length = (int)packed[0];
 			int halfUints = (packed.Length - 1) / 2;
 			int cipherCount = halfUints / 2 - 2 - KeySet.WordCount;
-			if (cipherCount < 0)
-			{
-				return;
-			}
 			// Length/word-count coherence: a lying length prefix is tampered data.
 			if (_length < 0 || cipherCount != (_length + 3) / 4)
 			{
@@ -1584,9 +1576,12 @@ namespace SecureValue
 		/// <summary>Compares this value with another object.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public int CompareTo(object? obj) =>
-			obj is SecureString other
-				? CompareTo(other)
-				: throw new ArgumentException("Object must be of type SecureString.", nameof(obj));
+			obj switch
+			{
+				null => 1,
+				SecureString other => CompareTo(other),
+				_ => throw new ArgumentException("Object must be of type SecureString.", nameof(obj)),
+			};
 
 		/// <summary>Returns the hash code of the decrypted value.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]

@@ -13,6 +13,8 @@ namespace SecureValue.Unity
 	internal class SecureQuaternionDrawer
 		: SecureValueDrawer<SecureValue.Numerics.SecureQuaternion, System.Numerics.Quaternion>
 	{
+		protected override InspectorComponents<System.Numerics.Quaternion> Components => ComponentLayouts.NumericsQuaternion;
+
 		protected override System.Numerics.Quaternion Get(
 			SecureValue.Numerics.SecureQuaternion wrapper
 		) => wrapper;

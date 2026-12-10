@@ -11,6 +11,8 @@ namespace SecureValue.Unity
 	[CustomPropertyDrawer(typeof(SecurePlane))]
 	internal class SecurePlaneUnityDrawer : SecureValueDrawer<SecurePlane, Plane>
 	{
+		protected override InspectorComponents<Plane> Components => ComponentLayouts.Plane;
+
 		protected override Plane Get(SecurePlane wrapper) => wrapper;
 
 		protected override SecurePlane SetValue(Plane value) => value;

@@ -76,17 +76,14 @@ namespace SecureValue
 
 		private void LoadFromSerialized(uint[]? packed)
 		{
-			if (packed == null || packed.Length == 0)
+			Span<ulong> words = stackalloc ulong[10];
+			if (!SerializationFormat.TryUnpack(packed, words))
 			{
 				this = default;
 				return;
 			}
-			Span<ulong> words = stackalloc ulong[10];
-			if (SerializationFormat.TryUnpack(packed, words))
-			{
-				KeySet saveKey = KeySet.FromWords(words.Slice(6));
-				_cell.RestoreStorageWords(words, saveKey);
-			}
+			KeySet saveKey = KeySet.FromWords(words.Slice(6));
+			_cell.RestoreStorageWords(words, saveKey);
 		}
 
 #if UNITY_5_3_OR_NEWER
@@ -130,12 +127,12 @@ namespace SecureValue
 		/// <summary>Compares this value with another object.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public int CompareTo(object? obj) =>
-			obj is SecureTimeOnly other
-				? CompareTo(other)
-				: throw new ArgumentException(
-					"Object must be of type SecureTimeOnly.",
-					nameof(obj)
-				);
+			obj switch
+			{
+				null => 1,
+				SecureTimeOnly other => CompareTo(other),
+				_ => throw new ArgumentException("Object must be of type SecureTimeOnly.", nameof(obj)),
+			};
 
 		/// <summary>Returns the hash code of the decrypted value.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]

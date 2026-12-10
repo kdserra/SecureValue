@@ -13,6 +13,8 @@ namespace SecureValue.Unity
 	[CustomPropertyDrawer(typeof(SecureComplex))]
 	internal class SecureComplexDrawer : SecureValueDrawer<SecureComplex, Complex>
 	{
+		protected override InspectorComponents<System.Numerics.Complex> Components => ComponentLayouts.Complex;
+
 		protected override Complex Get(SecureComplex wrapper) => wrapper;
 
 		protected override SecureComplex SetValue(Complex value) => value;

@@ -13,6 +13,9 @@ namespace SecureValue.Unity
 	{
 		protected override DateTime Get(SecureDateTime wrapper) => wrapper;
 
+		protected override bool SameDisplay(DateTime first, DateTime other) =>
+			first.Kind == other.Kind && first.ToBinary() == other.ToBinary();
+
 		protected override SecureDateTime SetValue(DateTime value) => value;
 
 		internal static bool TryParseInput(string text, out DateTime parsed) =>

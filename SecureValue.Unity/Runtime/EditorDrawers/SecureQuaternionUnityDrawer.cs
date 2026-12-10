@@ -11,6 +11,8 @@ namespace SecureValue.Unity
 	[CustomPropertyDrawer(typeof(SecureQuaternion))]
 	internal class SecureQuaternionUnityDrawer : SecureValueDrawer<SecureQuaternion, Quaternion>
 	{
+		protected override InspectorComponents<Quaternion> Components => ComponentLayouts.Quaternion;
+
 		protected override Quaternion Get(SecureQuaternion wrapper) => wrapper;
 
 		protected override SecureQuaternion SetValue(Quaternion value) => value;

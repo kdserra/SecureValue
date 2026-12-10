@@ -83,17 +83,14 @@ namespace SecureValue
 
 		private void LoadFromSerialized(uint[]? packed)
 		{
-			if (packed == null || packed.Length == 0)
+			Span<ulong> words = stackalloc ulong[12];
+			if (!SerializationFormat.TryUnpack(packed, words))
 			{
 				this = default;
 				return;
 			}
-			Span<ulong> words = stackalloc ulong[12];
-			if (SerializationFormat.TryUnpack(packed, words))
-			{
-				KeySet saveKey = KeySet.FromWords(words.Slice(8));
-				_cell.RestoreStorageWords(words, saveKey);
-			}
+			KeySet saveKey = KeySet.FromWords(words.Slice(8));
+			_cell.RestoreStorageWords(words, saveKey);
 		}
 
 #if UNITY_5_3_OR_NEWER
@@ -157,12 +154,12 @@ namespace SecureValue
 		/// <summary>Compares this value with another object.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public int CompareTo(object? obj) =>
-			obj is SecureDateTimeOffset other
-				? CompareTo(other)
-				: throw new ArgumentException(
-					"Object must be of type SecureDateTimeOffset.",
-					nameof(obj)
-				);
+			obj switch
+			{
+				null => 1,
+				SecureDateTimeOffset other => CompareTo(other),
+				_ => throw new ArgumentException("Object must be of type SecureDateTimeOffset.", nameof(obj)),
+			};
 
 		/// <summary>Tests two secured DateTimeOffset values for equality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]

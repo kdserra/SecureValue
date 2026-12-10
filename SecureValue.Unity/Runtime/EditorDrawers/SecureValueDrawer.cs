@@ -19,6 +19,11 @@ namespace SecureValue.Unity
 
 		protected abstract TValue Get(TWrapper wrapper);
 		protected abstract TWrapper SetValue(TValue value);
+		protected virtual InspectorComponents<TValue> Components => null;
+
+		protected virtual bool SameDisplay(TValue first, TValue other) =>
+			EqualityComparer<TValue>.Default.Equals(first, other);
+
 		protected abstract void DrawControl(
 			Rect position,
 			GUIContent label,
@@ -46,7 +51,7 @@ namespace SecureValue.Unity
 			}
 			var parts = pathParts;
 			TWrapper wrapper = default;
-			if (!TryAccess(target, parts, 0, false, ref wrapper))
+			if (!TryAccess(target, parts, 0, null, ref wrapper))
 			{
 				return;
 			}
@@ -59,38 +64,84 @@ namespace SecureValue.Unity
 			{
 				if (selection != null)
 				{
-					foreach (var selected in selection)
+					var components = Components;
+					var values = components == null ? null : new TValue[selection.Length];
+					bool mixedPresence = false;
+					for (int i = 0; i < selection.Length; i++)
 					{
+						var selected = selection[i];
 						TWrapper other = default;
-						if (selected == null || !TryAccess(selected, parts, 0, false, ref other))
+						if (selected == null || !TryAccess(selected, parts, 0, null, ref other))
 						{
 							return;
 						}
-						if (wrapper.IsUnset != other.IsUnset
-							|| !EqualityComparer<TValue>.Default.Equals(value, DisplayValue(other)))
+						TValue display = DisplayValue(other);
+						mixedPresence |= wrapper.IsUnset != other.IsUnset;
+						if (values != null)
+						{
+							values[i] = display;
+						}
+						else if (mixedPresence || !SameDisplay(value, display))
 						{
 							EditorGUI.showMixedValue = true;
 						}
 					}
-				}
-				DrawControl(position, label, value, v =>
-				{
-					var targets = selection ?? new[] { target };
-					Undo.RecordObjects(targets, "Edit Secure Value");
-					foreach (var selected in targets)
+					if (components != null)
 					{
-						TWrapper updated = SetValue(v);
-						if (TryAccess(selected, parts, 0, true, ref updated))
-						{
-							PrefabUtility.RecordPrefabInstancePropertyModifications(selected);
-							EditorUtility.SetDirty(selected);
-						}
+						DrawComponents(
+							position,
+							label,
+							values,
+							mixedPresence,
+							(index, number) =>
+								ApplyEdit(
+									selection,
+									parts,
+									current =>
+										SetValue(
+											components.Replace(DisplayValue(current), index, number)
+										)
+								)
+						);
+						return;
 					}
-				});
+				}
+				DrawControl(
+					position,
+					label,
+					value,
+					v => ApplyEdit(selection ?? new[] { target }, parts, _ => SetValue(v))
+				);
 			}
 			finally
 			{
 				EditorGUI.showMixedValue = previousMixed;
+			}
+		}
+
+		protected virtual void DrawComponents(
+			Rect position,
+			GUIContent label,
+			TValue[] values,
+			bool mixedPresence,
+			Action<int, double> write
+		) => Components.Draw(position, label, values, mixedPresence, write);
+
+		private void ApplyEdit(
+			UnityEngine.Object[] targets,
+			string[] parts,
+			Func<TWrapper, TWrapper> edit
+		)
+		{
+			Undo.RecordObjects(targets, "Edit Secure Value");
+			foreach (var target in targets)
+			{
+				TWrapper current = default;
+				if (TryAccess(target, parts, 0, edit, ref current))
+				{
+					PrefabUtility.RecordPrefabInstancePropertyModifications(target);
+					EditorUtility.SetDirty(target);
+				}
 			}
 		}
 
@@ -110,7 +161,13 @@ namespace SecureValue.Unity
 		}
 
 		// SerializedProperty uses "Array.data[i]" for both arrays and lists.
-		private bool TryAccess(object owner, string[] parts, int offset, bool write, ref TWrapper value)
+		private bool TryAccess(
+			object owner,
+			string[] parts,
+			int offset,
+			Func<TWrapper, TWrapper> edit,
+			ref TWrapper value
+		)
 		{
 			FieldInfo field = null;
 			IList list = null;
@@ -119,10 +176,13 @@ namespace SecureValue.Unity
 			if (owner is IList elements && parts[offset] == "Array" && offset + 1 < parts.Length)
 			{
 				string element = parts[++offset];
-				if (!element.StartsWith("data[", StringComparison.Ordinal)
+				if (
+					!element.StartsWith("data[", StringComparison.Ordinal)
 					|| !element.EndsWith("]", StringComparison.Ordinal)
 					|| !int.TryParse(element.AsSpan(5, element.Length - 6), out index)
-					|| index < 0 || index >= elements.Count)
+					|| index < 0
+					|| index >= elements.Count
+				)
 				{
 					return false;
 				}
@@ -131,12 +191,24 @@ namespace SecureValue.Unity
 			}
 			else
 			{
-				field = offset == parts.Length - 1 && fieldInfo?.DeclaringType.IsInstanceOfType(owner) == true
-					? fieldInfo : null;
-				for (Type type = owner.GetType(); field == null && type != null; type = type.BaseType)
+				field =
+					offset == parts.Length - 1
+					&& fieldInfo?.DeclaringType.IsInstanceOfType(owner) == true
+						? fieldInfo
+						: null;
+				for (
+					Type type = owner.GetType();
+					field == null && type != null;
+					type = type.BaseType
+				)
 				{
-					field = type.GetField(parts[offset], BindingFlags.Instance | BindingFlags.Public
-						| BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
+					field = type.GetField(
+						parts[offset],
+						BindingFlags.Instance
+							| BindingFlags.Public
+							| BindingFlags.NonPublic
+							| BindingFlags.DeclaredOnly
+					);
 				}
 				if (field == null)
 				{
@@ -151,21 +223,21 @@ namespace SecureValue.Unity
 				{
 					return false;
 				}
-				if (!write)
+				if (edit == null)
 				{
 					value = current;
 					return true;
 				}
-				child = value;
+				child = edit(current);
 			}
 			else
 			{
-				if (child == null || !TryAccess(child, parts, offset + 1, write, ref value))
+				if (child == null || !TryAccess(child, parts, offset + 1, edit, ref value))
 				{
 					return false;
 				}
 				// Reflection boxes structs. Copy each changed struct back into its parent.
-				if (!write || !child.GetType().IsValueType)
+				if (edit == null || !child.GetType().IsValueType)
 				{
 					return true;
 				}

@@ -146,20 +146,17 @@ namespace SecureValue.Numerics
 
 		private void LoadFromSerialized(uint[]? packed)
 		{
-			if (packed == null || packed.Length == 0)
+			Span<ulong> words = stackalloc ulong[36];
+			if (!SerializationFormat.TryUnpack(packed, words))
 			{
 				this = default;
 				return;
 			}
-			Span<ulong> words = stackalloc ulong[36];
-			if (SerializationFormat.TryUnpack(packed, words))
-			{
-				KeySet saveKey = KeySet.FromWords(words.Slice(32));
-				_cellA.RestoreStorageWords(words, saveKey);
-				_cellB.RestoreStorageWords(words.Slice(8), saveKey);
-				_cellC.RestoreStorageWords(words.Slice(16), saveKey);
-				_cellD.RestoreStorageWords(words.Slice(24), saveKey);
-			}
+			KeySet saveKey = KeySet.FromWords(words.Slice(32));
+			_cellA.RestoreStorageWords(words, saveKey);
+			_cellB.RestoreStorageWords(words.Slice(8), saveKey);
+			_cellC.RestoreStorageWords(words.Slice(16), saveKey);
+			_cellD.RestoreStorageWords(words.Slice(24), saveKey);
 		}
 
 #if UNITY_5_3_OR_NEWER

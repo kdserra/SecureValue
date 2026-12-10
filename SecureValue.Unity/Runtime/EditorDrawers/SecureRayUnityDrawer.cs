@@ -12,6 +12,8 @@ namespace SecureValue.Unity
 	[CustomPropertyDrawer(typeof(SecureRay))]
 	internal class SecureRayUnityDrawer : SecureValueDrawer<SecureRay, Ray>
 	{
+		protected override InspectorComponents<Ray> Components => ComponentLayouts.Ray;
+
 		protected override Ray Get(SecureRay wrapper) => wrapper;
 
 		protected override SecureRay SetValue(Ray value) => value;

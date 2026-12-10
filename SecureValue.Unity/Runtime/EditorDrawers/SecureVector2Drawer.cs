@@ -13,6 +13,8 @@ namespace SecureValue.Unity
 	internal class SecureVector2Drawer
 		: SecureValueDrawer<SecureValue.Numerics.SecureVector2, Vector2>
 	{
+		protected override InspectorComponents<Vector2> Components => ComponentLayouts.Vector2;
+
 		protected override Vector2 Get(SecureValue.Numerics.SecureVector2 wrapper)
 		{
 			System.Numerics.Vector2 v = wrapper;

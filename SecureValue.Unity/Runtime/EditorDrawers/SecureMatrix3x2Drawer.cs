@@ -13,6 +13,8 @@ namespace SecureValue.Unity
 	[CustomPropertyDrawer(typeof(SecureMatrix3x2))]
 	internal class SecureMatrix3x2Drawer : SecureValueDrawer<SecureMatrix3x2, Matrix3x2>
 	{
+		protected override InspectorComponents<System.Numerics.Matrix3x2> Components => ComponentLayouts.Matrix3x2;
+
 		protected override Matrix3x2 Get(SecureMatrix3x2 wrapper) => wrapper;
 
 		protected override SecureMatrix3x2 SetValue(Matrix3x2 value) => value;

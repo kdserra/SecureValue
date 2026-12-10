@@ -11,6 +11,8 @@ namespace SecureValue.Unity
 	[CustomPropertyDrawer(typeof(SecureRectInt))]
 	internal class SecureRectIntUnityDrawer : SecureValueDrawer<SecureRectInt, RectInt>
 	{
+		protected override InspectorComponents<RectInt> Components => ComponentLayouts.RectInt;
+
 		protected override RectInt Get(SecureRectInt wrapper) => wrapper;
 
 		protected override SecureRectInt SetValue(RectInt value) => value;

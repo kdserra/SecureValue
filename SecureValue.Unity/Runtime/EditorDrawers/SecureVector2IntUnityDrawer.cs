@@ -11,6 +11,8 @@ namespace SecureValue.Unity
 	[CustomPropertyDrawer(typeof(SecureVector2Int))]
 	internal class SecureVector2IntUnityDrawer : SecureValueDrawer<SecureVector2Int, Vector2Int>
 	{
+		protected override InspectorComponents<Vector2Int> Components => ComponentLayouts.Vector2Int;
+
 		protected override Vector2Int Get(SecureVector2Int wrapper) => wrapper;
 
 		protected override SecureVector2Int SetValue(Vector2Int value) => value;

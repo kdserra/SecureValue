@@ -14,6 +14,9 @@ namespace SecureValue.Unity
 	{
 		protected override DateTimeOffset Get(SecureDateTimeOffset wrapper) => wrapper;
 
+		protected override bool SameDisplay(DateTimeOffset first, DateTimeOffset other) =>
+			first.EqualsExact(other);
+
 		protected override SecureDateTimeOffset SetValue(DateTimeOffset value) => value;
 
 		protected override void DrawControl(

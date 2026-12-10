@@ -94,23 +94,15 @@ namespace SecureValue.Numerics
 
 		private void LoadFromSerialized(uint[]? packed)
 		{
-			if (packed == null || packed.Length == 0)
+			// Dual halves, each [salt, ciphers, tag, key].
+			// Minimum: 2 * (2 * (0 + 2 + KeySet.WordCount)) = 24 uints.
+			if (packed == null || packed.Length < 24 || (packed.Length % 4 != 0))
 			{
 				this = default;
 				return;
 			}
-			// Dual halves, each [salt, ciphers, tag, key].
-			// Minimum: 2 * (2 * (0 + 2 + KeySet.WordCount)) = 24 uints.
-			if (packed.Length < 24 || (packed.Length % 4 != 0))
-			{
-				return;
-			}
 			int halfUints = packed.Length / 2;
 			int cipherCount = halfUints / 2 - 2 - KeySet.WordCount;
-			if (cipherCount < 0)
-			{
-				return;
-			}
 			if (cipherCount == 0)
 			{
 				// No words: mirrors the single-copy path (null ciphers read as
@@ -539,12 +531,12 @@ namespace SecureValue.Numerics
 		/// <summary>Compares this value with another object.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public int CompareTo(object? obj) =>
-			obj is SecureBigInteger other
-				? CompareTo(other)
-				: throw new ArgumentException(
-					"Object must be of type SecureBigInteger.",
-					nameof(obj)
-				);
+			obj switch
+			{
+				null => 1,
+				SecureBigInteger other => CompareTo(other),
+				_ => throw new ArgumentException("Object must be of type SecureBigInteger.", nameof(obj)),
+			};
 
 		/// <summary>Parses a string into its secured form.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]

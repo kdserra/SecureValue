@@ -11,6 +11,23 @@ namespace SecureValue.Tests
 		// ---------- round-trips ----------
 
 		[Fact]
+		public void ComparableWrappersSortAfterNull()
+		{
+			foreach (Type type in typeof(SecureInt).Assembly.GetExportedTypes())
+			{
+				if (type.IsValueType && typeof(IComparable).IsAssignableFrom(type))
+				{
+					var wrapper = (IComparable)Activator.CreateInstance(type)!;
+					Assert.True(wrapper.CompareTo(null) > 0, type.Name);
+					Assert.Throws<ArgumentException>(() => wrapper.CompareTo(new object()));
+				}
+			}
+			IComparable<string> empty = new SecureString(string.Empty);
+			Assert.True(empty.CompareTo(null) > 0);
+			Assert.Equal(0, empty.CompareTo(string.Empty));
+		}
+
+		[Fact]
 		public void NaNWorksAsAHashKeyAndKeepsIeeeOperators()
 		{
 			SecureFloat f = float.NaN;

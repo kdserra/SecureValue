@@ -93,6 +93,12 @@ namespace SecureValue.Unity.Tests
 								$"[Generation] {typeValues.Key}[{index - 1}] mismatch: expected {FormatValue(value)}, got {FormatValue(actual)}."
 							);
 						}
+						if (index == 1)
+						{
+							var target = (SecureValue.ISecureSerialization)restored;
+							target.LoadFromSerialized(new uint[1]);
+							Assert.That(target.IsUnset, Is.True, typeValues.Key);
+						}
 					}
 					catch (Exception ex)
 					{
