@@ -274,19 +274,9 @@ namespace SecureValue.Unity.Tests
 			if (thisDir != null && thisDir.Length != 0)
 			{
 				searched.Add(thisDir);
-				string[] sameDir = Directory.GetFiles(thisDir, fileName);
-				if (sameDir.Length > 0)
-					return sameDir[0];
-			}
-			string assemblyDir = Path.GetDirectoryName(
-				typeof(SerializationCorpusTests).Assembly.Location
-			);
-			if (!string.IsNullOrEmpty(assemblyDir) && !searched.Contains(assemblyDir))
-			{
-				searched.Add(assemblyDir);
-				string[] nearAssembly = Directory.GetFiles(assemblyDir, fileName);
-				if (nearAssembly.Length > 0)
-					return nearAssembly[0];
+				string candidate = Path.Combine(thisDir, fileName);
+				if (File.Exists(candidate))
+					return candidate;
 			}
 			try
 			{
