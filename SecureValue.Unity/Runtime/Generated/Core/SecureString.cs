@@ -692,10 +692,6 @@ namespace SecureValue
 				{
 					Vault.ThrowTampered();
 				}
-				if (_length == 0)
-				{
-					return string.Empty;
-				}
 				if (_mode == StorageMode.Inline)
 				{
 					return DecryptedInline();
@@ -790,11 +786,6 @@ namespace SecureValue
 				value = string.Empty;
 				return false;
 			}
-			if (_length == 0)
-			{
-				value = string.Empty;
-				return true;
-			}
 			if (_mode == StorageMode.Inline)
 			{
 				return TryDecryptInline(out value);
@@ -879,10 +870,6 @@ namespace SecureValue
 			if (destination.Length < _length)
 			{
 				throw new ArgumentException("Destination too short.", nameof(destination));
-			}
-			if (_length == 0)
-			{
-				return;
 			}
 			if (_mode == StorageMode.Inline)
 			{
@@ -980,11 +967,6 @@ namespace SecureValue
 			{
 				charsWritten = 0;
 				return false;
-			}
-			if (_length == 0)
-			{
-				charsWritten = 0;
-				return true;
 			}
 			return _mode == StorageMode.Inline
 				? TryCopyToInline(destination, out charsWritten)

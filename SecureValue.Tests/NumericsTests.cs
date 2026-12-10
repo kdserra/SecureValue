@@ -106,6 +106,25 @@ namespace SecureValue.Tests
 		}
 
 		[Fact]
+		public void BigInteger_ReadsLegacyLittleEndianSave()
+		{
+			// Captured from the 4dcb858 writer. The final partial word is sign-extended.
+			byte[] bytes = Convert.FromBase64String(
+				"fAlVogG1y9GnzHSoaOGZ96IqZL7V2xA8Id+mVQAAAAAoU7Kz0heR75xiosWexIzWHw4sxWtIb9wVNN71W8HcI2h+fu8Zper764iXCoW8njVazXz+nNcGpnj6HHQAAAAADFkHExZ8cyUhcy/ls2/xxM5I9Sp0ORhydi5K9PVfLPk="
+			);
+			uint[] saved = new uint[bytes.Length / sizeof(uint)];
+			for (int i = 0; i < saved.Length; i++)
+			{
+				saved[i] = System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(
+					bytes.AsSpan(i * sizeof(uint))
+				);
+			}
+			ISecureSerialization restored = default(SecureBigInteger);
+			restored.LoadFromSerialized(saved);
+			Assert.Equal(BigInteger.Parse("-123456789012345678901234567890"), ((SecureBigInteger)restored).Decrypted);
+		}
+
+		[Fact]
 		public void BigInteger_RoundTrip()
 		{
 			SecureBigInteger p = BigInteger.Parse("-170141183460469231731687303715884105728");

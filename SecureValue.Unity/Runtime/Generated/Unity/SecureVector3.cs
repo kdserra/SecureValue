@@ -155,12 +155,12 @@ namespace SecureValue.Unity
 		/// <summary>Tests two secured Vector3 values for equality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static bool operator ==(SecureVector3 left, SecureVector3 right) =>
-			left.Equals(right);
+			left.Decrypted == right.Decrypted;
 
 		/// <summary>Tests two secured Vector3 values for inequality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static bool operator !=(SecureVector3 left, SecureVector3 right) =>
-			!left.Equals(right);
+			left.Decrypted != right.Decrypted;
 
 		/// <summary>Adds two secured Vector3 values.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]

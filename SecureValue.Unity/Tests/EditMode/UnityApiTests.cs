@@ -36,6 +36,20 @@ namespace SecureValue.Unity.Tests
 		}
 
 		[Test]
+		public void Vector3OperatorsUseUnityToleranceWithEitherOperandWrapped()
+		{
+			var near = new Vector3(0.000001f, 0, 0);
+			SecureValue.Unity.SecureVector3 a = Vector3.zero;
+			SecureValue.Unity.SecureVector3 b = near;
+			Assert.IsTrue(a == b);
+			Assert.IsFalse(a != b);
+			Assert.AreEqual(a == b, a == near);
+			Assert.AreEqual(a == b, Vector3.zero == b);
+			Assert.IsFalse(a.Equals(b));
+			Assert.AreEqual(2, new HashSet<SecureValue.Unity.SecureVector3> { a, b }.Count);
+		}
+
+		[Test]
 		public void NumericsVectorContainingNaNCanBeFoundInHashSet()
 		{
 			var value = new System.Numerics.Vector3(1, float.NaN, 3);

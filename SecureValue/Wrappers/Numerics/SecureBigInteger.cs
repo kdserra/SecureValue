@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Buffers.Binary;
 using System.Globalization;
 using System.Numerics;
 using System.Runtime.CompilerServices;
@@ -246,7 +247,7 @@ namespace SecureValue.Numerics
 					// signed little-endian encoding
 					word[j] = sign;
 				}
-				ulong w = BitConverter.ToUInt64(word);
+				ulong w = BinaryPrimitives.ReadUInt64LittleEndian(word);
 				ciphers[i] = Vault.SealWord(w ^ Vault.MixStream(salt, (ulong)i), rk);
 			}
 			return (ciphers, Vault.ComputeTag(ciphers, rk));
@@ -268,7 +269,7 @@ namespace SecureValue.Numerics
 			for (int i = 0; i < ciphers.Length; i++)
 			{
 				ulong w = Vault.OpenWord(ciphers[i], rk) ^ Vault.MixStream(salt, (ulong)i);
-				BitConverter.GetBytes(w).CopyTo(bytes, i * 8);
+				BinaryPrimitives.WriteUInt64LittleEndian(bytes.AsSpan(i * 8), w);
 			}
 			return new BigInteger(bytes);
 		}

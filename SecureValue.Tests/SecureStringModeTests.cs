@@ -163,6 +163,20 @@ namespace SecureValue.Tests
 		}
 
 		[Fact]
+		public void ReadsRejectInvalidInlineLengthEvenWhenItIsZero()
+		{
+			object box = new SecureString("abc");
+			SetLength(box, 0);
+			var value = (SecureString)box;
+			Assert.Throws<TamperedException>(() => value.Decrypted);
+			Assert.False(value.TryDecrypt(out var text));
+			Assert.Equal(string.Empty, text);
+			Assert.Throws<TamperedException>(() => value.CopyTo(Span<char>.Empty));
+			Assert.False(value.TryCopyTo(Span<char>.Empty, out int count));
+			Assert.Equal(0, count);
+		}
+
+		[Fact]
 		public void Tamper_InlineLengthInRange_ThrowsTampered()
 		{
 			// Length is MAC-bound on the inline store: 5 -> 7 changes the tag input.

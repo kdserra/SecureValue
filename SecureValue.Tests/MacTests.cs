@@ -1175,13 +1175,16 @@ namespace SecureValue.Tests
 			Assert.Equal(new string('L', 100), hp.Decrypted);
 			Assert.Equal(baseline + 1, fired);
 
-			// Empty has no sealed words: faults are vacuous, reads stay empty
-			// without dispatching (length zero skips verification by design).
+			// An assigned empty still authenticates its length and heals a damaged copy.
 			TamperingNotifier.ResetThrottleForTesting();
 			baseline = fired;
 			object eboxed = new SecureString(string.Empty);
 			SetField(eboxed, "_salt", (ulong)GetField(eboxed, "_salt") ^ 1UL);
 			var ep = (SecureString)eboxed;
+			Assert.Equal(string.Empty, ep.Decrypted);
+			Assert.Equal(baseline + 1, fired);
+			TamperingNotifier.ResetThrottleForTesting();
+			baseline = fired;
 			Assert.Equal(string.Empty, ep.Decrypted);
 			Assert.Equal(baseline, fired);
 		}
