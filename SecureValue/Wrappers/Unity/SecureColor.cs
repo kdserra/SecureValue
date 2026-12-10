@@ -139,11 +139,13 @@ namespace SecureValue.Unity
 
 		/// <summary>Tests two secured Color values for equality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		public static bool operator ==(SecureColor left, SecureColor right) => left.Equals(right);
+		public static bool operator ==(SecureColor left, SecureColor right) =>
+			left.Decrypted == right.Decrypted;
 
 		/// <summary>Tests two secured Color values for inequality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		public static bool operator !=(SecureColor left, SecureColor right) => !left.Equals(right);
+		public static bool operator !=(SecureColor left, SecureColor right) =>
+			left.Decrypted != right.Decrypted;
 
 		/// <summary>Adds two secured Color values.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]

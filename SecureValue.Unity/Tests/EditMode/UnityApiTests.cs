@@ -50,6 +50,36 @@ namespace SecureValue.Unity.Tests
 		}
 
 		[Test]
+		public void WrappedOperatorsFollowUnityToleranceForNearValues()
+		{
+			const float delta = 0.000001f;
+			SecureVector2 v2 = Vector2.zero;
+			SecureVector2 nearV2 = new Vector2(delta, 0);
+			SecureVector4 v4 = Vector4.zero;
+			SecureVector4 nearV4 = new Vector4(delta, 0, 0, 0);
+			SecureQuaternion rotation = Quaternion.identity;
+			SecureQuaternion nearRotation = new Quaternion(delta, 0, 0, 1);
+			SecureColor color = Color.black;
+			SecureColor nearColor = new Color(delta, 0, 0, 1);
+			SecureMatrix4x4 matrix = Matrix4x4.identity;
+			var changed = Matrix4x4.identity;
+			changed.m01 = delta;
+			SecureMatrix4x4 nearMatrix = changed;
+			SecureBounds bounds = new Bounds(Vector3.zero, Vector3.one);
+			SecureBounds nearBounds = new Bounds(new Vector3(delta, 0, 0), Vector3.one);
+			SecurePlane plane = new Plane(Vector3.up, 0);
+			SecurePlane nearPlane = new Plane(new Vector3(delta, 1, 0), 0);
+
+			Assert.IsTrue(v2 == nearV2 && !(v2 != nearV2));
+			Assert.IsTrue(v4 == nearV4 && !(v4 != nearV4));
+			Assert.IsTrue(rotation == nearRotation && !(rotation != nearRotation));
+			Assert.IsTrue(color == nearColor && !(color != nearColor));
+			Assert.IsTrue(matrix == nearMatrix && !(matrix != nearMatrix));
+			Assert.IsTrue(bounds == nearBounds && !(bounds != nearBounds));
+			Assert.IsTrue(plane == nearPlane && !(plane != nearPlane));
+		}
+
+		[Test]
 		public void NumericsVectorContainingNaNCanBeFoundInHashSet()
 		{
 			var value = new System.Numerics.Vector3(1, float.NaN, 3);

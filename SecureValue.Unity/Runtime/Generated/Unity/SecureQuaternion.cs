@@ -146,12 +146,12 @@ namespace SecureValue.Unity
 		/// <summary>Tests two secured Quaternion values for equality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static bool operator ==(SecureQuaternion left, SecureQuaternion right) =>
-			left.Equals(right);
+			left.Decrypted == right.Decrypted;
 
 		/// <summary>Tests two secured Quaternion values for inequality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static bool operator !=(SecureQuaternion left, SecureQuaternion right) =>
-			!left.Equals(right);
+			left.Decrypted != right.Decrypted;
 
 		/// <summary>Multiplies two secured Quaternion values.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]

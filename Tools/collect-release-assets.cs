@@ -89,6 +89,12 @@ foreach (string csproj in projects.OrderBy(p => p, StringComparer.Ordinal))
 		';',
 		StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries
 	);
+	if (tfms.Length == 0)
+	{
+		Console.Error.WriteLine($"No Release target framework found for {csproj}.");
+		failures++;
+		continue;
+	}
 	string outputType = MsBuildProp(csproj, repoRoot, "OutputType");
 	if (string.IsNullOrWhiteSpace(outputType))
 	{
@@ -216,11 +222,10 @@ static string MsBuildProp(string csproj, string workDir, string prop)
 {
 	var psi = new ProcessStartInfo(
 		"dotnet",
-		$"msbuild \"{csproj}\" -nologo -v:q -getProperty:{prop}"
+		$"msbuild \"{csproj}\" -nologo -v:q -p:Configuration=Release -getProperty:{prop}"
 	)
 	{
 		RedirectStandardOutput = true,
-		RedirectStandardError = true,
 		UseShellExecute = false,
 		WorkingDirectory = workDir,
 	};
@@ -229,7 +234,9 @@ static string MsBuildProp(string csproj, string workDir, string prop)
 	proc.WaitForExit();
 	if (proc.ExitCode != 0)
 	{
-		return string.Empty;
+		throw new InvalidOperationException(
+			$"MSBuild could not evaluate {prop} for {csproj}: {stdout}"
+		);
 	}
 	foreach (string line in stdout.Split('\n'))
 	{

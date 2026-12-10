@@ -199,12 +199,12 @@ namespace SecureValue.Unity
 		/// <summary>Tests two secured Matrix4x4 values for equality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static bool operator ==(SecureMatrix4x4 left, SecureMatrix4x4 right) =>
-			left.Equals(right);
+			left.Decrypted == right.Decrypted;
 
 		/// <summary>Tests two secured Matrix4x4 values for inequality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static bool operator !=(SecureMatrix4x4 left, SecureMatrix4x4 right) =>
-			!left.Equals(right);
+			left.Decrypted != right.Decrypted;
 
 		/// <summary>Multiplies two secured Matrix4x4 values.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]

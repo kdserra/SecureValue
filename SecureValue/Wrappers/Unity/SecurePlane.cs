@@ -152,11 +152,13 @@ namespace SecureValue.Unity
 
 		/// <summary>Tests two secured Plane values for equality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		public static bool operator ==(SecurePlane left, SecurePlane right) => left.Equals(right);
+		public static bool operator ==(SecurePlane left, SecurePlane right) =>
+			left.Decrypted == right.Decrypted;
 
 		/// <summary>Tests two secured Plane values for inequality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		public static bool operator !=(SecurePlane left, SecurePlane right) => !left.Equals(right);
+		public static bool operator !=(SecurePlane left, SecurePlane right) =>
+			left.Decrypted != right.Decrypted;
 	}
 }
 #endif
