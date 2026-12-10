@@ -1,3 +1,9 @@
+## [3.1.4](https://github.com/kdserra/SecureValue/compare/v3.1.3...v3.1.4) (2026-12-10)
+
+### Bug Fixes
+
+* serialization corpus warning from api ([287178e](https://github.com/kdserra/SecureValue/commit/287178ed1f5321dfca4ab4a7a0c1af54bd67f7ee))
+
 ## [3.1.3](https://github.com/kdserra/SecureValue/compare/v3.1.2...v3.1.3) (2026-12-10)
 
 ### Bug Fixes
