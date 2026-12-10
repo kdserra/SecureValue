@@ -1,3 +1,24 @@
+## [3.1.2](https://github.com/kdserra/SecureValue/compare/v3.1.1...v3.1.2) (2026-12-10)
+
+### Bug Fixes
+
+* align Unity equality and repair release retries ([b3f1597](https://github.com/kdserra/SecureValue/commit/b3f15977e2b39039db70f22a3ffc590e4fdd1c57))
+* check narrowing casts and validate release artifacts ([5036799](https://github.com/kdserra/SecureValue/commit/503679979dcecb8e09c56e5fc5b69b6b79ddc929))
+* correct Unity drawer layout and NaN equality ([d68a911](https://github.com/kdserra/SecureValue/commit/d68a9112142cd8c2a40a214cd900c63c5ab789e6))
+* empty string read, vector eq, BigInt byte order ([28234a1](https://github.com/kdserra/SecureValue/commit/28234a1cbe9821b705f214ac7e0119021056083d))
+* equality, value restoration, inspector edits ([4f55b3a](https://github.com/kdserra/SecureValue/commit/4f55b3a1da262238b476dbeefed52700c0e7a3a3))
+* handle invalid values and concurrent subs ([4dcb858](https://github.com/kdserra/SecureValue/commit/4dcb85801a17b5e28f2dc21dd3d5f6c3ce508318))
+* isolate persistence tests and correct numeric conversions ([7eb73e8](https://github.com/kdserra/SecureValue/commit/7eb73e88aa68d3933289479872f2f3ff282f5563))
+* multi-edit, invalid saves, null comparisons ([778eeb7](https://github.com/kdserra/SecureValue/commit/778eeb7cacca72436b9068d98c340ed2f2ae6080))
+* NaN lookups, string comparison, Unity exports ([d82b238](https://github.com/kdserra/SecureValue/commit/d82b2382f4e2f6a8dd92a3a23bfa88303074ac8c))
+* notifier startup and decimal mixed values ([a6e3357](https://github.com/kdserra/SecureValue/commit/a6e3357365a361bb609de0c964f3d56f5c786799))
+* release tooling and inline runtime helpers ([b813e1f](https://github.com/kdserra/SecureValue/commit/b813e1f60f96d07b7d1a7ce8bc4f4e1622815aff))
+* restore Unity 2021 compatibility and clean stale wrappers ([90c0f2b](https://github.com/kdserra/SecureValue/commit/90c0f2b133f41bb5537d6e0d0a6924582bda8d59))
+* Unity value precision and span parsing ([5b2d941](https://github.com/kdserra/SecureValue/commit/5b2d94175d758eebb1a1bd1109e242d55d1ddfd7))
+* **unity:** Support nested inspector fields ([69b3819](https://github.com/kdserra/SecureValue/commit/69b381929abff2cf213c0e51d7cd761562149431))
+* validate saves and fix ci publish ([b340aef](https://github.com/kdserra/SecureValue/commit/b340aefe110fec1ac87f22175d077e59a0f52cd6))
+* validate saves and preserve Unity installs ([128c0e6](https://github.com/kdserra/SecureValue/commit/128c0e6643ca603b90b651c3b42e751b64e4ad5d))
+
 ## [3.1.1](https://github.com/kdserra/SecureValue/compare/v3.1.0...v3.1.1) (2026-10-13)
 
 ### Bug Fixes
