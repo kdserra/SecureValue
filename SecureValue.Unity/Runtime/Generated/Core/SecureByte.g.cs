@@ -517,7 +517,17 @@ namespace SecureValue
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static explicit operator sbyte(SecureByte value) =>
 			(sbyte)value.Decrypted;
+#if !UNITY_5_3_OR_NEWER
+		/// <summary>Converts to SecureSByte with overflow checking.</summary>
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public static explicit operator checked SecureSByte(SecureByte value) =>
+			new SecureSByte(checked((sbyte)value.Decrypted));
 
+		/// <summary>Converts to sbyte with overflow checking.</summary>
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public static explicit operator checked sbyte(SecureByte value) =>
+			checked((sbyte)value.Decrypted);
+#endif
 		/// <summary>Converts a secured byte value into its secured short form.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static explicit operator SecureShort(SecureByte value) =>

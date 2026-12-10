@@ -61,6 +61,39 @@ internal static class Conversions
 			sb.Append(Inline);
 			sb.Append($"\t\tpublic static explicit operator {target}({secure} value) =>\n");
 			sb.Append($"\t\t\t({target})value.Decrypted;\n");
+
+			if (CanOverflowInCheckedCast(primitive, target))
+			{
+				sb.Append("#if !UNITY_5_3_OR_NEWER\n");
+				sb.Append(Doc($"Converts to {targetSecure} with overflow checking."));
+				sb.Append(Inline);
+				sb.Append(
+					$"\t\tpublic static explicit operator checked {targetSecure}({secure} value) =>\n"
+				);
+				sb.Append($"\t\t\tnew {targetSecure}(checked(({target})value.Decrypted));\n");
+				sb.Append(Doc($"Converts to {target} with overflow checking."));
+				sb.Append(Inline);
+				sb.Append(
+					$"\t\tpublic static explicit operator checked {target}({secure} value) =>\n"
+				);
+				sb.Append($"\t\t\tchecked(({target})value.Decrypted);\n");
+				sb.Append("#endif\n");
+			}
 		}
 	}
+
+	// Decimal conversions already throw on overflow in either context.
+	private static bool CanOverflowInCheckedCast(string source, string target) =>
+		source != "decimal"
+		&& target switch
+		{
+			"sbyte" or "byte" => true,
+			"short" => source is not ("sbyte" or "byte"),
+			"ushort" or "char" => source is not ("byte" or "ushort" or "char"),
+			"int" => source is "uint" or "long" or "ulong" or "float" or "double",
+			"uint" => source is not ("byte" or "ushort" or "char"),
+			"long" => source is "ulong" or "float" or "double",
+			"ulong" => source is not ("byte" or "ushort" or "char" or "uint"),
+			_ => false,
+		};
 }

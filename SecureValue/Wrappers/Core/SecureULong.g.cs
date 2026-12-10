@@ -342,7 +342,17 @@ namespace SecureValue
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static explicit operator sbyte(SecureULong value) =>
 			(sbyte)value.Decrypted;
+#if !UNITY_5_3_OR_NEWER
+		/// <summary>Converts to SecureSByte with overflow checking.</summary>
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public static explicit operator checked SecureSByte(SecureULong value) =>
+			new SecureSByte(checked((sbyte)value.Decrypted));
 
+		/// <summary>Converts to sbyte with overflow checking.</summary>
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public static explicit operator checked sbyte(SecureULong value) =>
+			checked((sbyte)value.Decrypted);
+#endif
 		/// <summary>Converts a secured ulong value into its secured byte form.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static explicit operator SecureByte(SecureULong value) =>
@@ -352,7 +362,17 @@ namespace SecureValue
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static explicit operator byte(SecureULong value) =>
 			(byte)value.Decrypted;
+#if !UNITY_5_3_OR_NEWER
+		/// <summary>Converts to SecureByte with overflow checking.</summary>
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public static explicit operator checked SecureByte(SecureULong value) =>
+			new SecureByte(checked((byte)value.Decrypted));
 
+		/// <summary>Converts to byte with overflow checking.</summary>
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public static explicit operator checked byte(SecureULong value) =>
+			checked((byte)value.Decrypted);
+#endif
 		/// <summary>Converts a secured ulong value into its secured short form.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static explicit operator SecureShort(SecureULong value) =>
@@ -362,7 +382,17 @@ namespace SecureValue
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static explicit operator short(SecureULong value) =>
 			(short)value.Decrypted;
+#if !UNITY_5_3_OR_NEWER
+		/// <summary>Converts to SecureShort with overflow checking.</summary>
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public static explicit operator checked SecureShort(SecureULong value) =>
+			new SecureShort(checked((short)value.Decrypted));
 
+		/// <summary>Converts to short with overflow checking.</summary>
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public static explicit operator checked short(SecureULong value) =>
+			checked((short)value.Decrypted);
+#endif
 		/// <summary>Converts a secured ulong value into its secured ushort form.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static explicit operator SecureUShort(SecureULong value) =>
@@ -372,7 +402,17 @@ namespace SecureValue
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static explicit operator ushort(SecureULong value) =>
 			(ushort)value.Decrypted;
+#if !UNITY_5_3_OR_NEWER
+		/// <summary>Converts to SecureUShort with overflow checking.</summary>
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public static explicit operator checked SecureUShort(SecureULong value) =>
+			new SecureUShort(checked((ushort)value.Decrypted));
 
+		/// <summary>Converts to ushort with overflow checking.</summary>
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public static explicit operator checked ushort(SecureULong value) =>
+			checked((ushort)value.Decrypted);
+#endif
 		/// <summary>Converts a secured ulong value into its secured int form.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static explicit operator SecureInt(SecureULong value) =>
@@ -382,7 +422,17 @@ namespace SecureValue
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static explicit operator int(SecureULong value) =>
 			(int)value.Decrypted;
+#if !UNITY_5_3_OR_NEWER
+		/// <summary>Converts to SecureInt with overflow checking.</summary>
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public static explicit operator checked SecureInt(SecureULong value) =>
+			new SecureInt(checked((int)value.Decrypted));
 
+		/// <summary>Converts to int with overflow checking.</summary>
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public static explicit operator checked int(SecureULong value) =>
+			checked((int)value.Decrypted);
+#endif
 		/// <summary>Converts a secured ulong value into its secured uint form.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static explicit operator SecureUInt(SecureULong value) =>
@@ -392,7 +442,17 @@ namespace SecureValue
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static explicit operator uint(SecureULong value) =>
 			(uint)value.Decrypted;
+#if !UNITY_5_3_OR_NEWER
+		/// <summary>Converts to SecureUInt with overflow checking.</summary>
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public static explicit operator checked SecureUInt(SecureULong value) =>
+			new SecureUInt(checked((uint)value.Decrypted));
 
+		/// <summary>Converts to uint with overflow checking.</summary>
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public static explicit operator checked uint(SecureULong value) =>
+			checked((uint)value.Decrypted);
+#endif
 		/// <summary>Converts a secured ulong value into its secured long form.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static explicit operator SecureLong(SecureULong value) =>
@@ -402,7 +462,17 @@ namespace SecureValue
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static explicit operator long(SecureULong value) =>
 			(long)value.Decrypted;
+#if !UNITY_5_3_OR_NEWER
+		/// <summary>Converts to SecureLong with overflow checking.</summary>
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public static explicit operator checked SecureLong(SecureULong value) =>
+			new SecureLong(checked((long)value.Decrypted));
 
+		/// <summary>Converts to long with overflow checking.</summary>
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public static explicit operator checked long(SecureULong value) =>
+			checked((long)value.Decrypted);
+#endif
 		/// <summary>Converts a secured ulong value into its secured char form.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static explicit operator SecureChar(SecureULong value) =>
@@ -412,7 +482,17 @@ namespace SecureValue
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static explicit operator char(SecureULong value) =>
 			(char)value.Decrypted;
+#if !UNITY_5_3_OR_NEWER
+		/// <summary>Converts to SecureChar with overflow checking.</summary>
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public static explicit operator checked SecureChar(SecureULong value) =>
+			new SecureChar(checked((char)value.Decrypted));
 
+		/// <summary>Converts to char with overflow checking.</summary>
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public static explicit operator checked char(SecureULong value) =>
+			checked((char)value.Decrypted);
+#endif
 		/// <summary>Converts a secured ulong value into its secured float form.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static explicit operator SecureFloat(SecureULong value) =>

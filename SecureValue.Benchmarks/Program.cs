@@ -1,3 +1,4 @@
+using System.Linq;
 using BenchmarkDotNet.Running;
 
 namespace SecureValue.Benchmarks
@@ -17,9 +18,15 @@ namespace SecureValue.Benchmarks
 		//   dotnet run -c Release -- --filter *PureBenchmarks* direct primitive vs SecureValue operations
 		//   dotnet run -c Release -- --filter *Benchmarks*                everything
 		// Append --job short for a quick run.
-		private static void Main(string[] args)
+		private static int Main(string[] args)
 		{
-			BenchmarkSwitcher.FromAssembly(typeof(Program).Assembly).Run(args);
+			var summaries = BenchmarkSwitcher.FromAssembly(typeof(Program).Assembly).Run(args);
+			return summaries.Any(s =>
+				s.HasCriticalValidationErrors
+				|| s.Reports.Any(r => !r.Success || r.ResultStatistics == null)
+			)
+				? 1
+				: 0;
 		}
 	}
 }

@@ -8,13 +8,13 @@
     [
       "@semantic-release/exec",
       {
-        "prepareCmd": "dotnet run Tools/bump-versions.cs -- ${nextRelease.version} && dotnet run Tools/sync-readme-version.cs -- ${nextRelease.version} && dotnet run Tools/collect-release-assets.cs -- ${nextRelease.version} && dotnet run Tools/pack-unitypackage.cs"
+        "prepareCmd": "dotnet run Tools/bump-versions.cs -- ${nextRelease.version} && dotnet run Tools/sync-readme-version.cs -- ${nextRelease.version} && dotnet run Tools/collect-release-assets.cs -- ${nextRelease.version} --for-upload && dotnet run Tools/pack-unitypackage.cs"
       }
     ],
     [
       "@semantic-release/github",
       {
-        "assets": ["dist/*.{nupkg,zip}", "dist/SecureValue.unitypackage"]
+        "assets": ["dist/release/*.{nupkg,zip}", "dist/SecureValue.unitypackage"]
       }
     ],
     [

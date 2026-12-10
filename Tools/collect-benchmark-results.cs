@@ -16,6 +16,7 @@
 
 using System.Diagnostics;
 using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 
 if (
@@ -71,7 +72,7 @@ Console.WriteLine(
 );
 string bdnArgs =
 	$"run --project \"{Path.Combine(repoRoot, "SecureValue.Benchmarks", "SecureValue.Benchmarks.csproj")}\""
-	+ $" -c Release -- --filter {Filter} --artifacts \"{scratchDir}\""
+	+ $" -c Release -- --filter {Filter} --exporters json --artifacts \"{scratchDir}\""
 	+ (shortJob ? " --job short" : string.Empty);
 if (Run("dotnet", bdnArgs, repoRoot) != 0)
 {
@@ -115,6 +116,14 @@ body.AppendLine(
 );
 foreach (string report in reports)
 {
+	// Older release tags can exit successfully even when a benchmark failed.
+	// Validate each Markdown report against its machine-readable companion.
+	string json = report[..^"-report-github.md".Length] + "-report-full-compressed.json";
+	if (!File.Exists(json) || !HasMeasurements(json))
+	{
+		Console.Error.WriteLine($"Missing or incomplete benchmark measurements for {report}.");
+		return 1;
+	}
 	string name = Path.GetFileName(report);
 	const string prefix = "SecureValue.Benchmarks.";
 	const string suffix = "-report-github.md";
@@ -138,6 +147,20 @@ File.WriteAllText(
 Directory.Delete(scratchDir, recursive: true);
 Console.WriteLine($"wrote {outputPath} ({reports.Length} class reports)");
 return 0;
+
+static bool HasMeasurements(string path)
+{
+	using var document = JsonDocument.Parse(File.ReadAllText(path));
+	var benchmarks = document.RootElement.GetProperty("Benchmarks");
+	return benchmarks.GetArrayLength() > 0
+		&& benchmarks
+			.EnumerateArray()
+			.All(b =>
+				b.TryGetProperty("Statistics", out var stats)
+				&& stats.ValueKind == JsonValueKind.Object
+				&& stats.GetProperty("N").GetInt32() > 0
+			);
+}
 
 static string GitSha(string workDir)
 {

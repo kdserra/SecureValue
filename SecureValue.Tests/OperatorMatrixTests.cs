@@ -54,6 +54,22 @@ namespace SecureValue.Tests
 		}
 
 		[Fact]
+		public void CheckedNarrowingCastsMatchPrimitiveBounds()
+		{
+			SecureInt value = 256;
+			Assert.Throws<OverflowException>(() => checked((byte)value));
+			Assert.Throws<OverflowException>(() => checked((SecureByte)value));
+			Assert.Equal((byte)0, unchecked((byte)value));
+			Assert.Equal((byte)0, unchecked((SecureByte)value).Decrypted);
+			SecureInt boundary = 255;
+			Assert.Equal(byte.MaxValue, checked((SecureByte)boundary).Decrypted);
+			SecureDouble nan = double.NaN;
+			Assert.Throws<OverflowException>(() => checked((int)nan));
+			SecureLong negative = -1;
+			Assert.Throws<OverflowException>(() => checked((SecureULong)negative));
+		}
+
+		[Fact]
 		public void ConvertibleWrappersSupportIdentityConversion()
 		{
 			foreach (Type type in typeof(SecureInt).Assembly.GetExportedTypes())

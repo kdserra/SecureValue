@@ -1,13 +1,13 @@
 //:property TargetFramework=net10.0
 
-// Collects release assets into dist/ (repo root):
+// Collects release assets into dist/ (dist/release/ in --for-upload mode):
 // - discovers *.csproj dynamically (one level below root), excluding
 //   SecureValue.Unity/** and anything matching *Tests*
 // - rebuilds via pack/publish as needed, both stamped
 //   with -p:Version=<version> (pack AND publish: publish output carries
 //   the release assembly version too, not the csproj's checked-in default)
 // - publishes each discovered project's every TFM to a temp dir and zips it
-//   as dist/<Project>-<tfm>.zip (publish output is the clean redistributable
+//   as <Project>-<tfm>.zip (publish output is the clean redistributable
 //   closure; raw bin/ dirs can hold stale tool junk e.g. BenchmarkDotNet
 //   GUID workdirs, so they are never zipped directly)
 // TFMs come from live MSBuild evaluation (TargetFrameworks/TargetFramework)
@@ -21,15 +21,24 @@
 using System.Diagnostics;
 using System.IO.Compression;
 
-if (args.Length != 1 || string.IsNullOrWhiteSpace(args[0]))
+if (
+	args.Length is < 1 or > 2
+	|| string.IsNullOrWhiteSpace(args[0])
+	|| (args.Length == 2 && args[1] != "--for-upload")
+)
 {
-	Console.Error.WriteLine("Usage: dotnet run Tools/collect-release-assets.cs -- <version>");
+	Console.Error.WriteLine(
+		"Usage: dotnet run Tools/collect-release-assets.cs -- <version> [--for-upload]"
+	);
 	return 2;
 }
 
 string version = args[0].Trim();
 string repoRoot = FindRepoRoot(Environment.CurrentDirectory);
+bool forUpload = args.Length == 2;
 string distDir = Path.Combine(repoRoot, "dist");
+if (forUpload)
+	distDir = Path.Combine(distDir, "release");
 Directory.CreateDirectory(distDir);
 
 // The NuGet package embeds SecureValue/README.md (gitignored build artifact):
@@ -51,11 +60,10 @@ if (
 	return 1;
 }
 
-// Release assets are regenerated on every prepare step. Remove artifacts from
-// an earlier attempt first so semantic-release can never upload a stale copy
-// alongside the assets produced by this run. Keep unrelated files in dist/ so
-// this cleanup remains scoped to the files owned by the release pipeline.
-CleanReleaseArtifacts(distDir);
+// Only the dedicated upload directory is owned by the pipeline. Local runs
+// replace each generated artifact by name and preserve neighboring archives.
+if (forUpload)
+	CleanReleaseArtifacts(distDir);
 
 List<string> projects = DiscoverProjects(repoRoot);
 if (projects.Count == 0)
@@ -150,14 +158,16 @@ foreach (string csproj in projects.OrderBy(p => p, StringComparer.Ordinal))
 			failures++;
 			continue;
 		}
-		string zipPath = Path.Combine(distDir, assetName);
+		string zipPath = Path.Combine(distDir, "publish-tmp", assetName);
+		File.Delete(zipPath);
 		ZipFile.CreateFromDirectory(
 			stageDir,
 			zipPath,
 			CompressionLevel.Optimal,
 			includeBaseDirectory: false
 		);
-		Console.WriteLine($"collected {Path.GetFileName(zipPath)}");
+		File.Move(zipPath, Path.Combine(distDir, assetName), overwrite: true);
+		Console.WriteLine($"collected {assetName}");
 	}
 }
 

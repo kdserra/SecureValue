@@ -148,11 +148,11 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Preserve NuGet package for retries
-        if: github.event_name == 'push' && hashFiles('dist/*.nupkg') != ''
+        if: github.event_name == 'push' && hashFiles('dist/release/*.nupkg') != ''
         uses: actions/upload-artifact@v4
         with:
           name: nuget-package
-          path: dist/*.nupkg
+          path: dist/release/*.nupkg
           if-no-files-found: error
           retention-days: 30 # GitHub Actions rerun window
           overwrite: true
@@ -161,7 +161,7 @@ jobs:
       # no package to recover, even when another push has since released.
       - name: Find this run's NuGet package
         id: recovery
-        if: github.event_name == 'push' && github.run_attempt > 1 && hashFiles('dist/*.nupkg') == ''
+        if: github.event_name == 'push' && github.run_attempt > 1 && hashFiles('dist/release/*.nupkg') == ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -173,23 +173,23 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: nuget-package
-          path: dist
+          path: dist/release
 
-      # This runs after semantic-release has uploaded dist/*.nupkg to the
+      # This runs after semantic-release has uploaded dist/release/*.nupkg to the
       # GitHub release. NuGet/login exchanges this run's OIDC identity for a
       # short-lived NuGet key; no long-lived NuGet API key is stored.
       - name: NuGet login (Trusted Publishing)
-        if: github.event_name == 'push' && hashFiles('dist/*.nupkg') != ''
+        if: github.event_name == 'push' && hashFiles('dist/release/*.nupkg') != ''
         id: nuget-login
         uses: NuGet/login@v1
         with:
           user: ${{ secrets.NUGET_USER }}
 
       - name: Publish NuGet package
-        if: github.event_name == 'push' && hashFiles('dist/*.nupkg') != ''
+        if: github.event_name == 'push' && hashFiles('dist/release/*.nupkg') != ''
         shell: bash
         run: |
-          dotnet nuget push dist/*.nupkg \
+          dotnet nuget push dist/release/*.nupkg \
             --skip-duplicate \
             --api-key "${{ steps.nuget-login.outputs.NUGET_API_KEY }}" \
             --source https://api.nuget.org/v3/index.json
