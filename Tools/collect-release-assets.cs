@@ -140,7 +140,8 @@ foreach (string csproj in projects.OrderBy(p => p, StringComparer.Ordinal))
 			) != 0
 		)
 		{
-			Console.Error.WriteLine($"::warning::publish failed for {name} ({tfm}), skipped.");
+			Console.Error.WriteLine($"::error::publish failed for {name} ({tfm}).");
+			failures++;
 			continue;
 		}
 		string zipPath = Path.Combine(distDir, assetName);
@@ -202,7 +203,7 @@ static void CleanReleaseArtifacts(string distDir)
 		Directory.Delete(tmpRoot, recursive: true);
 	}
 
-	foreach (string pattern in new[] { "*.nupkg", "*.zip", "*.unitypackage" })
+	foreach (string pattern in new[] { "*.nupkg", "*.zip" })
 	{
 		foreach (string file in Directory.EnumerateFiles(distDir, pattern))
 		{

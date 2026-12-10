@@ -14,7 +14,7 @@
     [
       "@semantic-release/github",
       {
-        "assets": ["dist/*.{nupkg,zip,unitypackage}"]
+        "assets": ["dist/*.{nupkg,zip}", "dist/SecureValue.unitypackage"]
       }
     ],
     [

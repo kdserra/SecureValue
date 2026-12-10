@@ -124,6 +124,55 @@ namespace SecureValue.Tests
 			return s;
 		}
 
+		[Theory]
+		[InlineData(true, false)]
+		[InlineData(false, true)]
+		[InlineData(true, true)]
+		public void PortableSaveUsesAVerifiedCopy(bool damagePrimary, bool damageBackup)
+		{
+			void Check<T>(ISecureSerialization source, T expected, bool hasCell = false)
+			{
+				object storage = hasCell ? ReadCell(source) : source;
+				if (damagePrimary)
+				{
+					FlipWord(storage, "_salt", 1);
+				}
+				if (damageBackup)
+				{
+					FlipWord(storage, "_saltB", 1);
+				}
+				if (hasCell)
+				{
+					WriteCell(source, storage);
+				}
+				if (damagePrimary && damageBackup)
+				{
+					Assert.Throws<TamperedException>(() => source.SaveToSerialized());
+					return;
+				}
+
+				uint[] saved = source.SaveToSerialized();
+				var restored = (ISecureSerialization)Activator.CreateInstance(source.GetType())!;
+				restored.LoadFromSerialized(saved);
+				Assert.Equal(expected, ((ISecureValue<T>)restored).Decrypted);
+
+				// Load again with only the saved backup available.
+				int firstSalt = source is SecureString ? 1 : 0;
+				saved[firstSalt] ^= 1;
+				restored.LoadFromSerialized(saved);
+				Assert.Equal(expected, ((ISecureValue<T>)restored).Decrypted);
+			}
+
+			Check(new SecureInt(12345), 12345, hasCell: true);
+			var id = Guid.NewGuid();
+			Check(new SecureGuid(id), id, hasCell: true);
+			Check(new SecureString("short"), "short");
+			string longText = new string('s', 64);
+			Check(new SecureString(longText), longText);
+			var integer = BigInteger.One << 95;
+			Check(new SecureBigInteger(integer), integer);
+		}
+
 		// ---------- 1. salt-only and tag-only faults ----------
 
 		[Theory]

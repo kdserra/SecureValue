@@ -118,9 +118,6 @@ namespace SecureValue
 
 		uint[] ISecureSerialization.SaveToSerialized()
 		{
-			// Fail closed on doubly-corrupted values; a singly-corrupted value
-			// exports as-is (raising) and heals on load. Saves never re-seal:
-			// interface dispatch boxes the struct, so live healing would be lost.
 			if (_mode == StorageMode.Unassigned)
 			{
 				return Array.Empty<uint>();
@@ -131,66 +128,30 @@ namespace SecureValue
 			}
 			if (_mode == StorageMode.Heap)
 			{
-				VerifyOrThrow(_ciphers!, _salt, _tag, _ciphersB!, _saltB, _tagB);
+				if (
+					!Verify(_ciphers!, _length, _salt, _tag, out _)
+					|| !Verify(_ciphersB!, _length, _saltB, _tagB, out _)
+				)
+				{
+					_ = Decrypted;
+				}
 				return PackHalves(_ciphers!, _salt, _ciphersB!, _saltB);
 			}
 			Span<ulong> a = stackalloc ulong[InlineCapacity / 4];
 			Span<ulong> b = stackalloc ulong[InlineCapacity / 4];
 			CopyInlineWords(a, backup: false);
 			CopyInlineWords(b, backup: true);
-			VerifyInlineOrThrow(a, _salt, _tag, b, _saltB, _tagB);
+			if (
+				!VerifyInline(_length, a, _salt, _tag, out _)
+				|| !VerifyInline(_length, b, _saltB, _tagB, out _)
+			)
+			{
+				_ = DecryptedInline();
+				CopyInlineWords(a, backup: false);
+				CopyInlineWords(b, backup: true);
+			}
 			int cells = (_length + 3) / 4;
 			return PackHalves(a.Slice(0, cells), _salt, b.Slice(0, cells), _saltB);
-		}
-
-		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		private void VerifyOrThrow(
-			ulong[] aCiphers,
-			ulong aSalt,
-			uint aTag,
-			ulong[] bCiphers,
-			ulong bSalt,
-			uint bTag
-		)
-		{
-			if (_length != 0)
-			{
-				bool okA = Verify(aCiphers, _length, aSalt, aTag, out _);
-				bool okB = Verify(bCiphers, _length, bSalt, bTag, out _);
-				if (!okA && !okB)
-				{
-					Vault.ThrowTampered();
-				}
-				if (!okA || !okB)
-				{
-					TamperingNotifier.Raise();
-				}
-			}
-		}
-
-		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		private void VerifyInlineOrThrow(
-			ReadOnlySpan<ulong> a,
-			ulong aSalt,
-			uint aTag,
-			ReadOnlySpan<ulong> b,
-			ulong bSalt,
-			uint bTag
-		)
-		{
-			if (_length != 0)
-			{
-				bool okA = VerifyInline(_length, a, aSalt, aTag, out _);
-				bool okB = VerifyInline(_length, b, bSalt, bTag, out _);
-				if (!okA && !okB)
-				{
-					Vault.ThrowTampered();
-				}
-				if (!okA || !okB)
-				{
-					TamperingNotifier.Raise();
-				}
-			}
 		}
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -291,13 +252,7 @@ namespace SecureValue
 				}
 				if (saltA != 0UL && saltB != 0UL)
 				{
-					_salt = saltA;
-					_ciphers = Array.Empty<ulong>();
-					_tag = Vault.ComputeTag(_ciphers, Vault.DeriveProcessKeys(_salt));
-					_saltB = saltB;
-					_ciphersB = Array.Empty<ulong>();
-					_tagB = Vault.ComputeTag(_ciphersB, Vault.DeriveProcessKeys(_saltB));
-					_mode = StorageMode.Inline;
+					SealAll(ReadOnlySpan<char>.Empty);
 					return;
 				}
 				Vault.ThrowTampered();

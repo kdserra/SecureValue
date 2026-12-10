@@ -34,26 +34,14 @@ namespace SecureValue.Numerics
 
 		uint[] ISecureSerialization.SaveToSerialized()
 		{
-			// Fail closed on doubly-corrupted values; a singly-corrupted value
-			// exports as-is (raising) and heals on load. Saves never re-seal:
-			// interface dispatch boxes the struct, so live healing would be lost.
 			if (_ciphers == null && _ciphersB == null)
 			{
 				return Array.Empty<uint>();
 			}
-			if (_ciphers == null || _ciphersB == null)
+			if (!Verify(_ciphers, _salt, _tag, out _) || !Verify(_ciphersB, _saltB, _tagB, out _))
 			{
-				Vault.ThrowTampered();
-			}
-			bool okA = Verify(_ciphers, _salt, _tag, out _);
-			bool okB = Verify(_ciphersB, _saltB, _tagB, out _);
-			if (!okA && !okB)
-			{
-				Vault.ThrowTampered();
-			}
-			if (!okA || !okB)
-			{
-				TamperingNotifier.Raise();
+				// Recover before issuing fresh storage tags for the two copies.
+				_ = Decrypted;
 			}
 			// Each half carries its own storage key ([salt, ciphers, tag, key]),
 			// mirroring the single-copy layout twice.

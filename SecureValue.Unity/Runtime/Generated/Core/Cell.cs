@@ -205,22 +205,21 @@ namespace SecureValue
 		/// </summary>
 		internal void CopyStorageWords(Span<ulong> dst, in KeySet ks)
 		{
-			CopyOneStorageWord(_salt, _cipher, Keys.ProcessSet, ks, dst, 0);
-			CopyOneStorageWord(_saltB, _cipherB, Keys.ProcessSet, ks, dst, 3);
+			ulong plain = Unprotect();
+			CopyOneStorageWord(_salt, plain, ks, dst, 0);
+			CopyOneStorageWord(_saltB, plain, ks, dst, 3);
 		}
 
 		private static void CopyOneStorageWord(
 			ulong salt,
-			ulong cipher,
-			in KeySet rkP,
+			ulong plain,
 			in KeySet ks,
 			Span<ulong> dst,
 			int offset
 		)
 		{
-			KeySet rkPDomain = Keys.Derive(salt, rkP);
 			KeySet rkS = Keys.Derive(salt, ks);
-			ulong cipherS = Vault.SealWord(Vault.OpenWord(cipher, rkPDomain), rkS);
+			ulong cipherS = Vault.SealWord(plain, rkS);
 			dst[offset] = salt;
 			dst[offset + 1] = cipherS;
 			// The tag covers the cipher AND the key words (short Mac inputs mix

@@ -223,22 +223,20 @@ namespace SecureValue
 		/// </summary>
 		internal void CopyStorageWords(Span<ulong> dst, in KeySet ks)
 		{
-			CopyOneStorageCopy(_salt, _cipherLo, _cipherHi, dst, 0, ks);
-			CopyOneStorageCopy(_saltB, _cipherLoB, _cipherHiB, dst, 4, ks);
+			(ulong lo, ulong hi) = Unprotect();
+			CopyOneStorageCopy(_salt, lo, hi, dst, 0, ks);
+			CopyOneStorageCopy(_saltB, lo, hi, dst, 4, ks);
 		}
 
 		private static void CopyOneStorageCopy(
 			ulong salt,
-			ulong cipherLo,
-			ulong cipherHi,
+			ulong lo,
+			ulong hi,
 			Span<ulong> dst,
 			int offset,
 			in KeySet ks
 		)
 		{
-			KeySet rkP = Vault.DeriveProcessKeys(salt);
-			KeySet rkPHi = Vault.DeriveChainedKeys(salt, cipherLo, Keys.ProcessSet);
-			(ulong lo, ulong hi) = (Vault.OpenWord(cipherLo, rkP), Vault.OpenWord(cipherHi, rkPHi));
 			KeySet rkS = Keys.Derive(salt, ks);
 			ulong cLo = Vault.SealWord(lo, rkS);
 			KeySet rkSHi = Vault.DeriveChainedKeys(salt, cLo, ks);
