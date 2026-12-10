@@ -1,3 +1,9 @@
+## [3.1.3](https://github.com/kdserra/SecureValue/compare/v3.1.2...v3.1.3) (2026-12-10)
+
+### Bug Fixes
+
+* interrupted reset init ([e5d7ca6](https://github.com/kdserra/SecureValue/commit/e5d7ca6c99363af7b4f2acc8a6c9f3f19008b1ef))
+
 ## [3.1.2](https://github.com/kdserra/SecureValue/compare/v3.1.1...v3.1.2) (2026-12-10)
 
 ### Bug Fixes

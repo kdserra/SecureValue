@@ -1,6 +1,6 @@
 {
   "name": "com.kdserra.securevalue",
-  "version": "3.1.2",
+  "version": "3.1.3",
   "displayName": "SecureValue",
   "description": "Memory-encrypted values for .NET",
   "unity": "2021.3",
