@@ -10,6 +10,48 @@ namespace SecureValue.Tests
 	{
 		// ---------- round-trips ----------
 
+		[Fact]
+		public void NaNWorksAsAHashKeyAndKeepsIeeeOperators()
+		{
+			SecureFloat f = float.NaN;
+			SecureFloat anotherFloat = float.NaN;
+			Assert.Contains(anotherFloat, new HashSet<SecureFloat> { f });
+			Assert.False(f == anotherFloat);
+			Assert.True(f != anotherFloat);
+			SecureDouble d = double.NaN;
+			SecureDouble anotherDouble = double.NaN;
+			Assert.Contains(anotherDouble, new HashSet<SecureDouble> { d });
+			Assert.False(d == anotherDouble);
+			Assert.True(d != anotherDouble);
+		}
+
+		[Fact]
+		public void RepeatedLocalTimePreservesTheLiveInstantAndLegacyStorageLayout()
+		{
+			// These are the two occurrences of 01:30 in Eastern time. Both also
+			// round-trip on hosts whose local zone has no transition on this date.
+			foreach (int hour in new[] { 5, 6 })
+			{
+				var utc = new DateTime(2026, 11, 1, hour, 30, 0, DateTimeKind.Utc);
+				var local = utc.ToLocalTime();
+				SecureDateTime wrapped = local;
+				Assert.Equal(local.ToBinary(), wrapped.Decrypted.ToBinary());
+				Assert.True(wrapped.TryDecrypt(out DateTime live));
+				Assert.Equal(utc, live.ToUniversalTime());
+				uint[] packed = ((ISecureSerialization)wrapped).SaveToSerialized();
+				Span<ulong> words = new ulong[10];
+				Assert.True(SerializationFormat.TryUnpack(packed, words));
+				Cell legacyCell = default;
+				legacyCell.RestoreStorageWords(words, KeySet.FromWords(words.Slice(6)));
+				Assert.Equal((ulong)local.Ticks | ((ulong)DateTimeKind.Local << 62), legacyCell.Unprotect());
+				ISecureSerialization restored = default(SecureDateTime);
+				restored.LoadFromSerialized(packed);
+				Assert.True(((SecureDateTime)restored).TryDecrypt(out DateTime result));
+				Assert.Equal(DateTimeKind.Local, result.Kind);
+				Assert.Equal(local.Ticks, result.Ticks);
+			}
+		}
+
 		[Theory]
 		[InlineData(true)]
 		[InlineData(false)]

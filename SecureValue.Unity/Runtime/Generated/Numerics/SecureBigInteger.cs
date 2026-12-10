@@ -101,7 +101,7 @@ namespace SecureValue.Numerics
 		{
 			if (packed == null || packed.Length == 0)
 			{
-				// Never serialized: stay unset (unset reads as default).
+				this = default;
 				return;
 			}
 			// Dual halves, each [salt, ciphers, tag, key].

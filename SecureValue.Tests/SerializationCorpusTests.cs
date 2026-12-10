@@ -44,6 +44,13 @@ public class SerializationCorpusTests
 				object restored = Activator.CreateInstance(wrapperType)!;
 				((ISecureSerialization)restored).LoadFromSerialized(serialized);
 				Assert.Equal(value, Decrypted(restored, wrapperType));
+				if (index == 1)
+				{
+					var target = (ISecureSerialization)restored;
+					var unset = (ISecureSerialization)Activator.CreateInstance(wrapperType)!;
+					target.LoadFromSerialized(unset.SaveToSerialized());
+					Assert.True(target.IsUnset, wrapperType.Name);
+				}
 			}
 		}
 	}

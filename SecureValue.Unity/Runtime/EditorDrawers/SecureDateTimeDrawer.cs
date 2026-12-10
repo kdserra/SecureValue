@@ -15,6 +15,9 @@ namespace SecureValue.Unity
 
 		protected override SecureDateTime SetValue(DateTime value) => value;
 
+		internal static bool TryParseInput(string text, out DateTime parsed) =>
+			DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out parsed);
+
 		protected override void DrawControl(
 			Rect position,
 			GUIContent label,
@@ -42,15 +45,7 @@ namespace SecureValue.Unity
 				label,
 				value.ToString("O", CultureInfo.InvariantCulture)
 			);
-			if (
-				EditorGUI.EndChangeCheck()
-				&& DateTime.TryParse(
-					next,
-					CultureInfo.InvariantCulture,
-					DateTimeStyles.None,
-					out DateTime parsed
-				)
-			)
+			if (EditorGUI.EndChangeCheck() && TryParseInput(next, out DateTime parsed))
 			{
 				write(parsed);
 			}

@@ -73,7 +73,7 @@ namespace SecureValue
 		{
 			if (packed == null || packed.Length == 0)
 			{
-				// Never serialized: stay unset (reads return default).
+				this = default;
 				return;
 			}
 			Span<ulong> words = stackalloc ulong[10];
@@ -112,7 +112,7 @@ namespace SecureValue
 
 		/// <summary>Compares this value with another secured float for equality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		public bool Equals(SecureFloat other) => Decrypted == other.Decrypted;
+		public bool Equals(SecureFloat other) => Decrypted.Equals(other.Decrypted);
 
 		/// <summary>Compares this value with another object for equality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]

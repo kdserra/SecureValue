@@ -26,12 +26,12 @@ namespace SecureValue
 		/// <summary>Tests two secured double values for equality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static bool operator ==(SecureDouble left, SecureDouble right) =>
-			left.Equals(right);
+			left.Decrypted == right.Decrypted;
 
 		/// <summary>Tests two secured double values for inequality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static bool operator !=(SecureDouble left, SecureDouble right) =>
-			!left.Equals(right);
+			left.Decrypted != right.Decrypted;
 
 		/// <summary>Compares two secured double values.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]

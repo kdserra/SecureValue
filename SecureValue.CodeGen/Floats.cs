@@ -69,11 +69,11 @@ internal static class Floats
 		sb.Append(Doc($"Tests two secured {primitive} values for equality."));
 		sb.Append(Inline);
 		sb.Append($"\t\tpublic static bool operator ==({secure} left, {secure} right) =>\n");
-		sb.Append("\t\t\tleft.Equals(right);\n");
+		sb.Append("\t\t\tleft.Decrypted == right.Decrypted;\n");
 		sb.Append(Doc($"Tests two secured {primitive} values for inequality."));
 		sb.Append(Inline);
 		sb.Append($"\t\tpublic static bool operator !=({secure} left, {secure} right) =>\n");
-		sb.Append("\t\t\t!left.Equals(right);\n");
+		sb.Append("\t\t\tleft.Decrypted != right.Decrypted;\n");
 		foreach ((string op, _) in Comparisons)
 		{
 			if (op is "==" or "!=")

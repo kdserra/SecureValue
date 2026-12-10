@@ -108,7 +108,7 @@ namespace SecureValue.Unity
 		{
 			if (packed == null || packed.Length == 0)
 			{
-				// Never serialized: stay unset (reads return default).
+				this = default;
 				return;
 			}
 			Span<ulong> words = stackalloc ulong[12];

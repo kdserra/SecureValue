@@ -1,6 +1,7 @@
 ﻿#if UNITY_EDITOR
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Reflection;
 using UnityEditor;
 using UnityEngine;
@@ -49,32 +50,63 @@ namespace SecureValue.Unity
 			{
 				return;
 			}
-			TValue value;
+			TValue value = DisplayValue(wrapper);
+			var selection = property.serializedObject.isEditingMultipleObjects
+				? property.serializedObject.targetObjects
+				: null;
+			bool previousMixed = EditorGUI.showMixedValue;
 			try
 			{
-				value = wrapper.IsUnset ? default(TValue) : Get(wrapper);
+				if (selection != null)
+				{
+					foreach (var selected in selection)
+					{
+						TWrapper other = default;
+						if (selected == null || !TryAccess(selected, parts, 0, false, ref other))
+						{
+							return;
+						}
+						if (wrapper.IsUnset != other.IsUnset
+							|| !EqualityComparer<TValue>.Default.Equals(value, DisplayValue(other)))
+						{
+							EditorGUI.showMixedValue = true;
+						}
+					}
+				}
+				DrawControl(position, label, value, v =>
+				{
+					var targets = selection ?? new[] { target };
+					Undo.RecordObjects(targets, "Edit Secure Value");
+					foreach (var selected in targets)
+					{
+						TWrapper updated = SetValue(v);
+						if (TryAccess(selected, parts, 0, true, ref updated))
+						{
+							PrefabUtility.RecordPrefabInstancePropertyModifications(selected);
+							EditorUtility.SetDirty(selected);
+						}
+					}
+				});
+			}
+			finally
+			{
+				EditorGUI.showMixedValue = previousMixed;
+			}
+		}
+
+		private TValue DisplayValue(TWrapper wrapper)
+		{
+			try
+			{
+				return wrapper.IsUnset ? default(TValue) : Get(wrapper);
 			}
 			catch (Exception)
 			{
 				// Saved words from an older layout can decode to invalid values
 				// (e.g. decimal scale, UTC offset): display the default instead.
 				// Runtime reads keep strict tamper-detection.
-				value = default(TValue);
+				return default(TValue);
 			}
-			DrawControl(
-				position,
-				label,
-				value,
-				v =>
-				{
-					TWrapper updated = SetValue(v);
-					Undo.RecordObject(target, "Edit Secure Value");
-					if (TryAccess(target, parts, 0, true, ref updated))
-					{
-						EditorUtility.SetDirty(target);
-					}
-				}
-			);
 		}
 
 		// SerializedProperty uses "Array.data[i]" for both arrays and lists.
@@ -99,7 +131,8 @@ namespace SecureValue.Unity
 			}
 			else
 			{
-				field = offset == parts.Length - 1 ? fieldInfo : null;
+				field = offset == parts.Length - 1 && fieldInfo?.DeclaringType.IsInstanceOfType(owner) == true
+					? fieldInfo : null;
 				for (Type type = owner.GetType(); field == null && type != null; type = type.BaseType)
 				{
 					field = type.GetField(parts[offset], BindingFlags.Instance | BindingFlags.Public

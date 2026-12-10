@@ -2,6 +2,7 @@
 using System;
 using System.Globalization;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 
 namespace SecureValue
 {
@@ -24,7 +25,10 @@ namespace SecureValue
 			_serialized = default;
 #endif
 			_cell = default;
-			_cell.Protect((ulong)value.Ticks | ((ulong)(int)value.Kind << 62));
+			// DateTime's fourth flag distinguishes the daylight occurrence of a
+			// repeated local time. Its other three flags match the legacy ticks/kind layout.
+			_cell.Protect(MemoryMarshal.Cast<DateTime, ulong>(
+				MemoryMarshal.CreateReadOnlySpan(ref value, 1))[0]);
 		}
 
 		/// <summary>Gets the decrypted plain value (default when never assigned).</summary>
@@ -34,7 +38,7 @@ namespace SecureValue
 			get
 			{
 				ulong w = _cell.Unprotect();
-				return new DateTime(Bits.ToLong(w & 0x3FFFFFFFFFFFFFFFUL), (DateTimeKind)(w >> 62));
+				return Unpack(w);
 			}
 		}
 
@@ -44,14 +48,21 @@ namespace SecureValue
 		{
 			if (_cell.TryUnprotect(out ulong w))
 			{
-				value = new DateTime(
-					Bits.ToLong(w & 0x3FFFFFFFFFFFFFFFUL),
-					(DateTimeKind)(w >> 62)
-				);
+				value = Unpack(w);
 				return true;
 			}
 			value = default;
 			return false;
+		}
+
+		private static DateTime Unpack(ulong word)
+		{
+			if ((word >> 62) == 3 && (word & 0x3FFFFFFFFFFFFFFFUL) <= (ulong)DateTime.MaxValue.Ticks)
+			{
+				return MemoryMarshal.Cast<ulong, DateTime>(
+					MemoryMarshal.CreateReadOnlySpan(ref word, 1))[0];
+			}
+			return new DateTime(Bits.ToLong(word & 0x3FFFFFFFFFFFFFFFUL), (DateTimeKind)(word >> 62));
 		}
 
 		/// <summary>True when never assigned.</summary>
@@ -69,7 +80,15 @@ namespace SecureValue
 			}
 			Span<ulong> words = stackalloc ulong[10];
 			KeySet saveKey = Vault.NewStorageKey();
-			_cell.CopyStorageWords(words, saveKey);
+			// Released readers pass these two bits to the DateTime constructor,
+			// which accepts only the three public kinds. Keep their wire layout.
+			Cell storageCell = _cell;
+			ulong liveWord = storageCell.Unprotect();
+			if ((liveWord >> 62) == 3)
+			{
+				storageCell.Protect(liveWord & ~(1UL << 62));
+			}
+			storageCell.CopyStorageWords(words, saveKey);
 			saveKey.CopyTo(words.Slice(6));
 			return SerializationFormat.Pack(words);
 		}
@@ -80,7 +99,7 @@ namespace SecureValue
 		{
 			if (packed == null || packed.Length == 0)
 			{
-				// Never serialized: stay unset (reads return default).
+				this = default;
 				return;
 			}
 			Span<ulong> words = stackalloc ulong[10];

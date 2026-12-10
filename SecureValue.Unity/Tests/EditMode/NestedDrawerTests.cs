@@ -32,11 +32,54 @@ namespace SecureValue.Unity.Tests
 		private class EditingDrawer : SecureIntDrawer
 		{
 			public int displayed;
+			public bool mixed;
 
 			protected override void DrawControl(Rect position, GUIContent label, int value, Action<int> write)
 			{
 				displayed = value;
+				mixed = EditorGUI.showMixedValue;
 				write(value + 10);
+			}
+		}
+
+		[Test]
+		public void DateTimeDrawerPreservesTheKindOfRoundTripInput()
+		{
+			var utc = new DateTime(2026, 11, 1, 5, 30, 0, DateTimeKind.Utc);
+			foreach (var input in new[] { utc, utc.ToLocalTime(), DateTime.SpecifyKind(utc, DateTimeKind.Unspecified) })
+			{
+				Assert.True(SecureDateTimeDrawer.TryParseInput(input.ToString("O"), out var result));
+				Assert.That(result.Kind, Is.EqualTo(input.Kind));
+				SecureDateTime wrapped = result;
+				Assert.That(wrapped.Decrypted.ToBinary(), Is.EqualTo(input.ToBinary()));
+			}
+		}
+
+		[Test]
+		public void MultiObjectEditUpdatesBothTiersAndUndoesTogether()
+		{
+			var first = ScriptableObject.CreateInstance<Recipe>();
+			var second = ScriptableObject.CreateInstance<Recipe>();
+			try
+			{
+				second.tiers[1].level = 8;
+				using var serialized = new SerializedObject(new UnityEngine.Object[] { first, second });
+				var property = serialized.FindProperty("tiers.Array.data[1].level");
+				var drawer = new EditingDrawer();
+				Undo.IncrementCurrentGroup();
+				drawer.OnGUI(default, property, GUIContent.none);
+				Assert.That(drawer.mixed, Is.True);
+				Assert.That((int)first.tiers[1].level, Is.EqualTo(13));
+				Assert.That((int)second.tiers[1].level, Is.EqualTo(13));
+				Undo.FlushUndoRecordObjects();
+				Undo.PerformUndo();
+				Assert.That((int)first.tiers[1].level, Is.EqualTo(3));
+				Assert.That((int)second.tiers[1].level, Is.EqualTo(8));
+			}
+			finally
+			{
+				UnityEngine.Object.DestroyImmediate(first);
+				UnityEngine.Object.DestroyImmediate(second);
 			}
 		}
 
