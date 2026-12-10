@@ -128,7 +128,15 @@ namespace SecureValue.Unity
 
 		/// <summary>Compares this value with another secured Vector4 for equality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		public bool Equals(SecureVector4 other) => Decrypted.Equals(other.Decrypted);
+		public bool Equals(SecureVector4 other) => ComponentsEqual(Decrypted, other.Decrypted);
+
+		internal static bool ComponentsEqual(Vector4 left, Vector4 right)
+		{
+			return left.x.Equals(right.x)
+				&& left.y.Equals(right.y)
+				&& left.z.Equals(right.z)
+				&& left.w.Equals(right.w);
+		}
 
 		/// <summary>Compares this value with another object for equality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]

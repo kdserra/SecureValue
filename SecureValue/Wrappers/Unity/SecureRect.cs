@@ -139,11 +139,13 @@ namespace SecureValue.Unity
 
 		/// <summary>Tests two secured Rect values for equality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		public static bool operator ==(SecureRect left, SecureRect right) => left.Equals(right);
+		public static bool operator ==(SecureRect left, SecureRect right) =>
+			left.Decrypted == right.Decrypted;
 
 		/// <summary>Tests two secured Rect values for inequality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		public static bool operator !=(SecureRect left, SecureRect right) => !left.Equals(right);
+		public static bool operator !=(SecureRect left, SecureRect right) =>
+			left.Decrypted != right.Decrypted;
 	}
 }
 #endif

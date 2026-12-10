@@ -162,7 +162,13 @@ namespace SecureValue.Unity
 
 		/// <summary>Compares this value with another secured Ray for equality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		public bool Equals(SecureRay other) => Decrypted.Equals(other.Decrypted);
+		public bool Equals(SecureRay other) => ComponentsEqual(Decrypted, other.Decrypted);
+
+		private static bool ComponentsEqual(Ray left, Ray right)
+		{
+			return SecureVector3.ComponentsEqual(left.origin, right.origin)
+				&& SecureVector3.ComponentsEqual(left.direction, right.direction);
+		}
 
 		/// <summary>Compares this value with another object for equality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -178,11 +184,13 @@ namespace SecureValue.Unity
 
 		/// <summary>Tests two secured Ray values for equality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		public static bool operator ==(SecureRay left, SecureRay right) => left.Equals(right);
+		public static bool operator ==(SecureRay left, SecureRay right) =>
+			left.Decrypted.Equals(right.Decrypted);
 
 		/// <summary>Tests two secured Ray values for inequality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		public static bool operator !=(SecureRay left, SecureRay right) => !left.Equals(right);
+		public static bool operator !=(SecureRay left, SecureRay right) =>
+			!left.Decrypted.Equals(right.Decrypted);
 	}
 }
 #endif

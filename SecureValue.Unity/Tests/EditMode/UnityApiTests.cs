@@ -80,6 +80,66 @@ namespace SecureValue.Unity.Tests
 		}
 
 		[Test]
+		public void UnityHashKeysWithDifferentNaNPayloadsCompareEqual()
+		{
+			float a = float.NaN;
+			float b = BitConverter.Int32BitsToSingle(0x7fc00001);
+			var first = new Vector3(0, a, 2);
+			var second = new Vector3(0, b, 2);
+			AssertHashLookup<SecureVector2>(new Vector2(a, 1), new Vector2(b, 1));
+			AssertHashLookup<SecureVector3>(first, second);
+			AssertHashLookup<SecureVector4>(new Vector4(0, 1, 2, a), new Vector4(0, 1, 2, b));
+			var m = Matrix4x4.identity;
+			m.m32 = a;
+			var n = m;
+			n.m32 = b;
+			AssertHashLookup<SecureMatrix4x4>(m, n);
+			AssertHashLookup<SecureBounds>(new Bounds(first, Vector3.one), new Bounds(second, Vector3.one));
+			AssertHashLookup<SecureRay>(new Ray(first, Vector3.up), new Ray(second, Vector3.up));
+		}
+
+		private static void AssertHashLookup<T>(T first, T second)
+		{
+			var keys = new HashSet<T> { first };
+			Assert.IsTrue(keys.Contains(first), typeof(T).Name);
+			Assert.IsTrue(keys.Contains(second), typeof(T).Name);
+		}
+
+		[Test]
+		public void RectOperatorsFollowNativeNaNSemantics()
+		{
+			var plain = new Rect(float.NaN, 0, 1, 1);
+			SecureRect first = plain;
+			SecureRect second = plain;
+			Assert.IsFalse(first == second);
+			Assert.IsTrue(first != second);
+			Assert.AreEqual(first == second, first == plain);
+			Assert.AreEqual(first != second, plain != second);
+			Assert.IsTrue(first.Equals(second));
+		}
+
+		[TestCase(false, 2, 3)]
+		[TestCase(true, 1, 2)]
+		public void ComponentDrawerHeightIncludesNarrowLabel(bool wide, int vectorLines, int boundsLines)
+		{
+			bool previous = EditorGUIUtility.wideMode;
+			try
+			{
+				EditorGUIUtility.wideMode = wide;
+				float line = EditorGUIUtility.singleLineHeight;
+				float gap = EditorGUIUtility.standardVerticalSpacing;
+				Assert.AreEqual(vectorLines * line + (vectorLines - 1) * gap,
+					new SecureVector3UnityDrawer().GetPropertyHeight(null, GUIContent.none));
+				Assert.AreEqual(boundsLines * line + (boundsLines - 1) * gap,
+					new SecureBoundsUnityDrawer().GetPropertyHeight(null, GUIContent.none));
+			}
+			finally
+			{
+				EditorGUIUtility.wideMode = previous;
+			}
+		}
+
+		[Test]
 		public void NumericsVectorContainingNaNCanBeFoundInHashSet()
 		{
 			var value = new System.Numerics.Vector3(1, float.NaN, 3);

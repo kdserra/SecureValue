@@ -106,12 +106,17 @@ namespace SecureValue.Unity
 						return;
 					}
 				}
-				DrawControl(
-					position,
-					label,
-					value,
-					v => ApplyEdit(selection ?? new[] { target }, parts, _ => SetValue(v))
-				);
+				void Write(TValue v) =>
+					ApplyEdit(selection ?? new[] { target }, parts, _ => SetValue(v));
+
+				if (!EditorGUIUtility.wideMode && Components != null)
+				{
+					Components.DrawSingle(position, label, value, Write);
+				}
+				else
+				{
+					DrawControl(position, label, value, Write);
+				}
 			}
 			finally
 			{
@@ -253,11 +258,10 @@ namespace SecureValue.Unity
 			return true;
 		}
 
-		/// <summary>Single control-row height; multi-row drawers override this.</summary>
-		public override float GetPropertyHeight(SerializedProperty property, GUIContent label)
-		{
-			return EditorGUIUtility.singleLineHeight;
-		}
+		protected virtual int ControlLines => 1;
+
+		public override float GetPropertyHeight(SerializedProperty property, GUIContent label) =>
+			HeightForLines(!EditorGUIUtility.wideMode && Components != null ? 1 + Components.Rows : ControlLines);
 
 		/// <summary>Total height for a drawer spanning <paramref name="lines"/> control rows.</summary>
 		protected static float HeightForLines(int lines) =>

@@ -22,8 +22,7 @@ namespace SecureValue.Unity
 			value;
 
 		/// <summary>Two rows: normal and distance.</summary>
-		public override float GetPropertyHeight(SerializedProperty property, GUIContent label) =>
-			HeightForLines(2);
+		protected override int ControlLines => 2;
 
 		protected override void DrawControl(
 			Rect position,

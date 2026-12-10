@@ -182,7 +182,15 @@ namespace SecureValue.Unity
 
 		/// <summary>Compares this value with another secured Matrix4x4 for equality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		public bool Equals(SecureMatrix4x4 other) => Decrypted.Equals(other.Decrypted);
+		public bool Equals(SecureMatrix4x4 other) => ComponentsEqual(Decrypted, other.Decrypted);
+
+		private static bool ComponentsEqual(Matrix4x4 left, Matrix4x4 right)
+		{
+			return SecureVector4.ComponentsEqual(left.GetColumn(0), right.GetColumn(0))
+				&& SecureVector4.ComponentsEqual(left.GetColumn(1), right.GetColumn(1))
+				&& SecureVector4.ComponentsEqual(left.GetColumn(2), right.GetColumn(2))
+				&& SecureVector4.ComponentsEqual(left.GetColumn(3), right.GetColumn(3));
+		}
 
 		/// <summary>Compares this value with another object for equality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]

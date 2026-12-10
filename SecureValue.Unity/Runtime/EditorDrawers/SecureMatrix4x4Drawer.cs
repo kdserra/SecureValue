@@ -24,8 +24,7 @@ namespace SecureValue.Unity
 		) => value;
 
 		/// <summary>Five rows: label plus four rows of four fields.</summary>
-		public override float GetPropertyHeight(SerializedProperty property, GUIContent label) =>
-			HeightForLines(5);
+		protected override int ControlLines => 5;
 
 		protected override void DrawControl(
 			Rect position,

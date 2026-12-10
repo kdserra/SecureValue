@@ -18,8 +18,7 @@ namespace SecureValue.Unity
 		protected override SecureMatrix4x4 SetValue(Matrix4x4 value) => value;
 
 		/// <summary>Five rows: label plus four rows of four fields.</summary>
-		public override float GetPropertyHeight(SerializedProperty property, GUIContent label) =>
-			HeightForLines(5);
+		protected override int ControlLines => 5;
 
 		protected override void DrawControl(
 			Rect position,

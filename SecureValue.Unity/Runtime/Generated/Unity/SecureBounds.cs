@@ -193,7 +193,13 @@ namespace SecureValue.Unity
 
 		/// <summary>Compares this value with another secured Bounds for equality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		public bool Equals(SecureBounds other) => Decrypted.Equals(other.Decrypted);
+		public bool Equals(SecureBounds other) => ComponentsEqual(Decrypted, other.Decrypted);
+
+		private static bool ComponentsEqual(Bounds left, Bounds right)
+		{
+			return SecureVector3.ComponentsEqual(left.center, right.center)
+				&& SecureVector3.ComponentsEqual(left.extents, right.extents);
+		}
 
 		/// <summary>Compares this value with another object for equality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]

@@ -20,8 +20,7 @@ namespace SecureValue.Unity
 		protected override SecureMatrix3x2 SetValue(Matrix3x2 value) => value;
 
 		/// <summary>Three rows: label plus two rows of three fields.</summary>
-		public override float GetPropertyHeight(SerializedProperty property, GUIContent label) =>
-			HeightForLines(3);
+		protected override int ControlLines => 3;
 
 		protected override void DrawControl(
 			Rect position,

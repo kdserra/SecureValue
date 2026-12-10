@@ -9,6 +9,7 @@ namespace SecureValue.Unity
 	// was edited. In multi-object mode, give each numeric field its own change check.
 	internal abstract class InspectorComponents<T>
 	{
+		internal abstract int Rows { get; }
 		internal abstract void Draw(
 			Rect rect,
 			GUIContent label,
@@ -64,6 +65,8 @@ namespace SecureValue.Unity
 			private readonly Func<Rect, GUIContent, TNumber, TNumber> drawField;
 			private readonly Func<double, TNumber> convert;
 
+			internal override int Rows => (labels.Length + columns - 1) / columns;
+
 			internal Fields(
 				string names,
 				int columns,
@@ -99,8 +102,7 @@ namespace SecureValue.Unity
 				var parts = Array.ConvertAll(values, value => read(value));
 				float line = EditorGUIUtility.singleLineHeight;
 				float stride = line + EditorGUIUtility.standardVerticalSpacing;
-				int rows = (labels.Length + columns - 1) / columns;
-				bool header = rect.height >= line + rows * stride - 0.5f;
+				bool header = rect.height >= line + Rows * stride - 0.5f;
 				var first = new Rect(rect.x, rect.y, rect.width, line);
 				if (header)
 				{

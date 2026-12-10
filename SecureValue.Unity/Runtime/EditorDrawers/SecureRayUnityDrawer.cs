@@ -19,8 +19,7 @@ namespace SecureValue.Unity
 		protected override SecureRay SetValue(Ray value) => value;
 
 		/// <summary>Three rows: label plus origin and direction.</summary>
-		public override float GetPropertyHeight(SerializedProperty property, GUIContent label) =>
-			HeightForLines(3);
+		protected override int ControlLines => 3;
 
 		protected override void DrawControl(
 			Rect position,

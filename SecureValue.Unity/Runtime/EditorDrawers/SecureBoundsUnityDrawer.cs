@@ -18,8 +18,7 @@ namespace SecureValue.Unity
 		protected override SecureBounds SetValue(Bounds value) => value;
 
 		/// <summary>Two rows: center and extents.</summary>
-		public override float GetPropertyHeight(SerializedProperty property, GUIContent label) =>
-			HeightForLines(2);
+		protected override int ControlLines => 2;
 
 		protected override void DrawControl(
 			Rect position,
