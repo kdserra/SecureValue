@@ -130,7 +130,14 @@ namespace SecureValue.Numerics
 
 		/// <summary>Compares this value with another secured Vector3 for equality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		public bool Equals(SecureVector3 other) => Decrypted == other.Decrypted;
+		public bool Equals(SecureVector3 other)
+		{
+			Vector3 left = Decrypted;
+			Vector3 right = other.Decrypted;
+			return left.X.Equals(right.X)
+				&& left.Y.Equals(right.Y)
+				&& left.Z.Equals(right.Z);
+		}
 
 		/// <summary>Compares this value with another object for equality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -156,12 +163,12 @@ namespace SecureValue.Numerics
 		/// <summary>Tests two secured Vector3 values for equality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static bool operator ==(SecureVector3 left, SecureVector3 right) =>
-			left.Equals(right);
+			left.Decrypted == right.Decrypted;
 
 		/// <summary>Tests two secured Vector3 values for inequality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static bool operator !=(SecureVector3 left, SecureVector3 right) =>
-			!left.Equals(right);
+			left.Decrypted != right.Decrypted;
 
 		/// <summary>Adds two secured Vector3 values.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]

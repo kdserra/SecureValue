@@ -137,7 +137,15 @@ namespace SecureValue.Numerics
 
 		/// <summary>Compares this value with another secured Plane for equality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		public bool Equals(SecurePlane other) => Decrypted == other.Decrypted;
+		public bool Equals(SecurePlane other)
+		{
+			Plane left = Decrypted;
+			Plane right = other.Decrypted;
+			return left.Normal.X.Equals(right.Normal.X)
+				&& left.Normal.Y.Equals(right.Normal.Y)
+				&& left.Normal.Z.Equals(right.Normal.Z)
+				&& left.D.Equals(right.D);
+		}
 
 		/// <summary>Compares this value with another object for equality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -153,10 +161,12 @@ namespace SecureValue.Numerics
 
 		/// <summary>Tests two secured Plane values for equality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		public static bool operator ==(SecurePlane left, SecurePlane right) => left.Equals(right);
+		public static bool operator ==(SecurePlane left, SecurePlane right) =>
+			left.Decrypted == right.Decrypted;
 
 		/// <summary>Tests two secured Plane values for inequality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		public static bool operator !=(SecurePlane left, SecurePlane right) => !left.Equals(right);
+		public static bool operator !=(SecurePlane left, SecurePlane right) =>
+			left.Decrypted != right.Decrypted;
 	}
 }

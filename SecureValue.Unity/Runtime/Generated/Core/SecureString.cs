@@ -5,6 +5,7 @@
 //------------------------------------------------------------------------------
 #nullable enable
 using System;
+using System.Buffers;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -1197,8 +1198,8 @@ namespace SecureValue
 		}
 
 		/// <summary>
-		/// Compares the decrypted value with the given characters without allocating:
-		/// decrypts into a stack buffer and compares spans. Empty when never assigned
+		/// Compares the decrypted value with the given characters using a bounded stack
+		/// buffer or a rented buffer for larger values. Empty when never assigned
 		/// (compares empty against input); throws when tampered, with the same semantics
 		/// as <see cref="Decrypted"/>.
 		/// </summary>
@@ -1213,9 +1214,32 @@ namespace SecureValue
 			{
 				Vault.ThrowTampered();
 			}
-			Span<char> plain = stackalloc char[_length];
-			CopyTo(plain);
-			return plain.SequenceEqual(value);
+			if (
+				_mode == StorageMode.Heap
+				&& _ciphers.Length != WordCountForLength(_length)
+				&& _ciphersB.Length != WordCountForLength(_length)
+			)
+			{
+				Vault.ThrowTampered();
+			}
+			char[]? rented = null;
+			Span<char> plain =
+				_length <= 256
+					? stackalloc char[_length]
+					: (rented = ArrayPool<char>.Shared.Rent(_length)).AsSpan(0, _length);
+			try
+			{
+				CopyTo(plain);
+				return plain.SequenceEqual(value);
+			}
+			finally
+			{
+				CryptographicOperations.ZeroMemory(MemoryMarshal.AsBytes(plain));
+				if (rented != null)
+				{
+					ArrayPool<char>.Shared.Return(rented);
+				}
+			}
 		}
 
 		/// <summary>

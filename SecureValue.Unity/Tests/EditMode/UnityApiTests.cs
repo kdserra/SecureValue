@@ -22,6 +22,19 @@ namespace SecureValue.Unity.Tests
 	public class UnityApiTests
 	{
 		[Test]
+		public void NumericsVectorContainingNaNCanBeFoundInHashSet()
+		{
+			var value = new System.Numerics.Vector3(1, float.NaN, 3);
+			SecureValue.Numerics.SecureVector3 first = value;
+			SecureValue.Numerics.SecureVector3 second = value;
+			Assert.IsTrue(
+				new HashSet<SecureValue.Numerics.SecureVector3> { first }.Contains(second)
+			);
+			Assert.IsFalse(first == second);
+			Assert.IsTrue(first != second);
+		}
+
+		[Test]
 		public void MixedTwins_BindBothOrders()
 		{
 			SecureValue.Unity.SecureVector2 sv2 = new Vector2(1f, 2f);

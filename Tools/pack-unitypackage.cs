@@ -115,27 +115,34 @@ foreach (string file in Directory.EnumerateFiles(unityDir, "*", SearchOption.All
 }
 
 var epoch = new DateTimeOffset(2000, 1, 1, 0, 0, 0, TimeSpan.Zero);
-if (File.Exists(outputPath))
+string tempPath = Path.Combine(Path.GetDirectoryName(outputPath)!, Path.GetRandomFileName());
+var tempFile = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+try
 {
-	File.Delete(outputPath);
-}
-using (var fileStream = File.Create(outputPath))
-using (var gzip = new GZipStream(fileStream, CompressionLevel.Optimal))
-using (var tar = new TarWriter(gzip, leaveOpen: false))
-{
-	foreach ((string guid, (string kind, string source, string target)) in entries)
+	using (tempFile)
+	using (var gzip = new GZipStream(tempFile, CompressionLevel.Optimal))
+	using (var tar = new TarWriter(gzip, leaveOpen: false))
 	{
-		var dirEntry = new UstarTarEntry(TarEntryType.Directory, $"{guid}/");
-		Stamp(dirEntry, epoch);
-		tar.WriteEntry(dirEntry);
-		if (kind == "file")
+		foreach ((string guid, (string kind, string source, string target)) in entries)
 		{
-			WriteBytesEntry(tar, $"{guid}/asset", File.ReadAllBytes(source), epoch);
-		}
+			var dirEntry = new UstarTarEntry(TarEntryType.Directory, $"{guid}/");
+			Stamp(dirEntry, epoch);
+			tar.WriteEntry(dirEntry);
+			if (kind == "file")
+			{
+				WriteBytesEntry(tar, $"{guid}/asset", File.ReadAllBytes(source), epoch);
+			}
 
-		WriteBytesEntry(tar, $"{guid}/asset.meta", File.ReadAllBytes(source + ".meta"), epoch);
-		WriteBytesEntry(tar, $"{guid}/pathname", Encoding.UTF8.GetBytes(target), epoch);
+			WriteBytesEntry(tar, $"{guid}/asset.meta", File.ReadAllBytes(source + ".meta"), epoch);
+			WriteBytesEntry(tar, $"{guid}/pathname", Encoding.UTF8.GetBytes(target), epoch);
+		}
 	}
+	File.Move(tempPath, outputPath, overwrite: true);
+}
+catch
+{
+	File.Delete(tempPath);
+	throw;
 }
 
 var info = new FileInfo(outputPath);

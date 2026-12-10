@@ -131,6 +131,15 @@ namespace SecureValue.Tests
 		}
 
 		[Fact]
+		public void SequenceEqual_HandlesLargeValuesAndDifferentLengths()
+		{
+			string text = new string('s', 1_000_000);
+			SecureString secured = text;
+			Assert.True(secured.SequenceEqual(text));
+			Assert.False(secured.SequenceEqual("s"));
+		}
+
+		[Fact]
 		public void SequenceEqual_EmptyAgainstNonEmptyIsFalse()
 		{
 			SecureString s = string.Empty;
@@ -172,6 +181,7 @@ namespace SecureValue.Tests
 			Assert.Throws<TamperedException>(() =>
 				((SecureString)box).SequenceEqual(plain.AsSpan())
 			);
+			Assert.Throws<TamperedException>(() => ((SecureString)box).SequenceEqual("x"));
 		}
 
 		[Theory]

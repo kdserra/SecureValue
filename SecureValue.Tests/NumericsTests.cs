@@ -9,6 +9,42 @@ namespace SecureValue.Tests
 	public class NumericsTests
 	{
 		[Fact]
+		public void NaNKeysRemainFindableWhileOperatorsUseIeeeEquality()
+		{
+			static void Check<T>(
+				T first,
+				T second,
+				Func<T, T, bool> equal,
+				Func<T, T, bool> unequal
+			)
+				where T : struct, IEquatable<T>
+			{
+				Assert.True(first.Equals(second));
+				Assert.True(first.Equals((object)second));
+				Assert.Contains(second, new HashSet<T> { first });
+				Assert.False(equal(first, second));
+				Assert.True(unequal(first, second));
+			}
+			var complex = new Complex(1, double.NaN);
+			var v2 = new Vector2(float.NaN, 1);
+			var v3 = new Vector3(1, float.NaN, 3);
+			var v4 = new Vector4(1, 2, 3, float.NaN);
+			var plane = new Plane(1, 2, 3, float.NaN);
+			var quaternion = new Quaternion(1, float.NaN, 3, 4);
+			var m3 = Matrix3x2.Identity;
+			var m4 = Matrix4x4.Identity;
+			m3.M32 = m4.M42 = float.NaN;
+			Check<SecureComplex>(complex, complex, (a, b) => a == b, (a, b) => a != b);
+			Check<SecureVector2>(v2, v2, (a, b) => a == b, (a, b) => a != b);
+			Check<SecureVector3>(v3, v3, (a, b) => a == b, (a, b) => a != b);
+			Check<SecureVector4>(v4, v4, (a, b) => a == b, (a, b) => a != b);
+			Check<SecurePlane>(plane, plane, (a, b) => a == b, (a, b) => a != b);
+			Check<SecureQuaternion>(quaternion, quaternion, (a, b) => a == b, (a, b) => a != b);
+			Check<SecureMatrix3x2>(m3, m3, (a, b) => a == b, (a, b) => a != b);
+			Check<SecureMatrix4x4>(m4, m4, (a, b) => a == b, (a, b) => a != b);
+		}
+
+		[Fact]
 		public void Vector2_RoundTrip()
 		{
 			SecureVector2 p = new Vector2(1.5f, -2.5f);
