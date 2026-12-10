@@ -187,7 +187,7 @@ public class SecureValueDemo : MonoBehaviour
 		playerHealth = default(int);
 		totalScore = default(uint);
 		movementSpeed = default(float);
-		playerName = default(string);
+		playerName = default(SecureString);
 		playerRankInitial = default(char);
 		playerAccountId = default(Guid);
 		walletBalance = default(decimal);

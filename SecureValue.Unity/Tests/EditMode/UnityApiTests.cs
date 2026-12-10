@@ -27,6 +27,27 @@ namespace SecureValue.Unity.Tests
 		}
 
 		[Test]
+		public void AddingAndResettingDemoRestoresUnsetPlayerName()
+		{
+			var gameObject = new GameObject();
+			try
+			{
+				var demo = gameObject.AddComponent<SecureValueDemo>();
+				const BindingFlags fields = BindingFlags.Instance | BindingFlags.NonPublic;
+				var nameField = typeof(SecureValueDemo).GetField("playerName", fields);
+				var lastField = typeof(SecureValueDemo).GetField("puzzleSolutionNumber", fields);
+				Assert.IsFalse(((SecureValue.Numerics.SecureBigInteger)lastField.GetValue(demo)).IsUnset);
+				nameField.SetValue(demo, (SecureString)"Player");
+				typeof(SecureValueDemo).GetMethod("Reset", fields).Invoke(demo, null);
+				Assert.IsTrue(((SecureString)nameField.GetValue(demo)).IsUnset);
+			}
+			finally
+			{
+				UnityEngine.Object.DestroyImmediate(gameObject);
+			}
+		}
+
+		[Test]
 		public void DecimalMixedValuesFollowDisplayedPrecision()
 		{
 			var drawer = new DecimalDrawerProbe();
