@@ -32,7 +32,8 @@ internal static class GenWriter
 		string path = Path.Combine(
 			repoRoot,
 			"SecureValue",
-			spec.RelativeDir,
+			"Wrappers",
+			spec.WrapperFolder,
 			spec.GeneratedFileName
 		);
 		WriteFile(path, body, checkOnly, ref changed);
@@ -89,7 +90,7 @@ internal static class GenWriter
 		{
 			"SecureRune" => new[] { "using System.Text;" },
 			"SecureString" => new[] { "using System.Collections.Generic;" },
-			_ => spec.RelativeDir.EndsWith("Numerics", StringComparison.Ordinal)
+			_ => spec.WrapperFolder == "Numerics"
 				? new[] { "using System.Numerics;" }
 				: Array.Empty<string>(),
 		};

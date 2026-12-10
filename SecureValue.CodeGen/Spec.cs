@@ -49,7 +49,7 @@ internal sealed record WrapperSpec(
 	string SecureName,
 	string Primitive,
 	string Namespace,
-	string RelativeDir,
+	string WrapperFolder,
 	WrapperKind Kind
 )
 {
@@ -63,152 +63,152 @@ internal static class Spec
 	public static readonly WrapperSpec[] All =
 	{
 		// Core integrals.
-		new("SecureSByte", "sbyte", "SecureValue", @"Wrappers\Core", WrapperKind.Integral),
-		new("SecureByte", "byte", "SecureValue", @"Wrappers\Core", WrapperKind.Integral),
-		new("SecureShort", "short", "SecureValue", @"Wrappers\Core", WrapperKind.Integral),
-		new("SecureUShort", "ushort", "SecureValue", @"Wrappers\Core", WrapperKind.Integral),
-		new("SecureInt", "int", "SecureValue", @"Wrappers\Core", WrapperKind.Integral),
-		new("SecureUInt", "uint", "SecureValue", @"Wrappers\Core", WrapperKind.Integral),
-		new("SecureLong", "long", "SecureValue", @"Wrappers\Core", WrapperKind.Integral),
-		new("SecureULong", "ulong", "SecureValue", @"Wrappers\Core", WrapperKind.Integral),
+		new("SecureSByte", "sbyte", "SecureValue", "Core", WrapperKind.Integral),
+		new("SecureByte", "byte", "SecureValue", "Core", WrapperKind.Integral),
+		new("SecureShort", "short", "SecureValue", "Core", WrapperKind.Integral),
+		new("SecureUShort", "ushort", "SecureValue", "Core", WrapperKind.Integral),
+		new("SecureInt", "int", "SecureValue", "Core", WrapperKind.Integral),
+		new("SecureUInt", "uint", "SecureValue", "Core", WrapperKind.Integral),
+		new("SecureLong", "long", "SecureValue", "Core", WrapperKind.Integral),
+		new("SecureULong", "ulong", "SecureValue", "Core", WrapperKind.Integral),
 		// Core floats.
-		new("SecureFloat", "float", "SecureValue", @"Wrappers\Core", WrapperKind.Float),
-		new("SecureDouble", "double", "SecureValue", @"Wrappers\Core", WrapperKind.Float),
-		new("SecureDecimal", "decimal", "SecureValue", @"Wrappers\Core", WrapperKind.Float),
+		new("SecureFloat", "float", "SecureValue", "Core", WrapperKind.Float),
+		new("SecureDouble", "double", "SecureValue", "Core", WrapperKind.Float),
+		new("SecureDecimal", "decimal", "SecureValue", "Core", WrapperKind.Float),
 		// Core misc primitives.
-		new("SecureChar", "char", "SecureValue", @"Wrappers\Core", WrapperKind.Char),
-		new("SecureBool", "bool", "SecureValue", @"Wrappers\Core", WrapperKind.Bool),
-		new("SecureString", "string", "SecureValue", @"Wrappers\Core", WrapperKind.String),
+		new("SecureChar", "char", "SecureValue", "Core", WrapperKind.Char),
+		new("SecureBool", "bool", "SecureValue", "Core", WrapperKind.Bool),
+		new("SecureString", "string", "SecureValue", "Core", WrapperKind.String),
 		// Core dates / times.
-		new("SecureDateTime", "DateTime", "SecureValue", @"Wrappers\Core", WrapperKind.DateTime),
+		new("SecureDateTime", "DateTime", "SecureValue", "Core", WrapperKind.DateTime),
 		new(
 			"SecureDateTimeOffset",
 			"DateTimeOffset",
 			"SecureValue",
-			@"Wrappers\Core",
+			"Core",
 			WrapperKind.DateTime
 		),
-		new("SecureDateOnly", "DateOnly", "SecureValue", @"Wrappers\Core", WrapperKind.DateTime),
-		new("SecureTimeOnly", "TimeOnly", "SecureValue", @"Wrappers\Core", WrapperKind.DateTime),
-		new("SecureTimeSpan", "TimeSpan", "SecureValue", @"Wrappers\Core", WrapperKind.DateTime),
+		new("SecureDateOnly", "DateOnly", "SecureValue", "Core", WrapperKind.DateTime),
+		new("SecureTimeOnly", "TimeOnly", "SecureValue", "Core", WrapperKind.DateTime),
+		new("SecureTimeSpan", "TimeSpan", "SecureValue", "Core", WrapperKind.DateTime),
 		// Core misc structs.
-		new("SecureGuid", "Guid", "SecureValue", @"Wrappers\Core", WrapperKind.Guid),
-		new("SecureRune", "Rune", "SecureValue", @"Wrappers\Core", WrapperKind.Rune),
+		new("SecureGuid", "Guid", "SecureValue", "Core", WrapperKind.Guid),
+		new("SecureRune", "Rune", "SecureValue", "Core", WrapperKind.Rune),
 		// Numerics (namespace SecureValue.Numerics).
 		new(
 			"SecureBigInteger",
 			"BigInteger",
 			"SecureValue.Numerics",
-			@"Wrappers\Numerics",
+			"Numerics",
 			WrapperKind.BigInteger
 		),
 		new(
 			"SecureComplex",
 			"Complex",
 			"SecureValue.Numerics",
-			@"Wrappers\Numerics",
+			"Numerics",
 			WrapperKind.Complex
 		),
 		new(
 			"SecureMatrix3x2",
 			"Matrix3x2",
 			"SecureValue.Numerics",
-			@"Wrappers\Numerics",
+			"Numerics",
 			WrapperKind.Numerics
 		),
 		new(
 			"SecureMatrix4x4",
 			"Matrix4x4",
 			"SecureValue.Numerics",
-			@"Wrappers\Numerics",
+			"Numerics",
 			WrapperKind.Numerics
 		),
 		new(
 			"SecurePlane",
 			"Plane",
 			"SecureValue.Numerics",
-			@"Wrappers\Numerics",
+			"Numerics",
 			WrapperKind.Numerics
 		),
 		new(
 			"SecureQuaternion",
 			"Quaternion",
 			"SecureValue.Numerics",
-			@"Wrappers\Numerics",
+			"Numerics",
 			WrapperKind.Numerics
 		),
 		new(
 			"SecureVector2",
 			"Vector2",
 			"SecureValue.Numerics",
-			@"Wrappers\Numerics",
+			"Numerics",
 			WrapperKind.Numerics
 		),
 		new(
 			"SecureVector3",
 			"Vector3",
 			"SecureValue.Numerics",
-			@"Wrappers\Numerics",
+			"Numerics",
 			WrapperKind.Numerics
 		),
 		new(
 			"SecureVector4",
 			"Vector4",
 			"SecureValue.Numerics",
-			@"Wrappers\Numerics",
+			"Numerics",
 			WrapperKind.Numerics
 		),
 		// Unity engine types (namespace SecureValue.Unity).
-		new("SecureVector2", "Vector2", "SecureValue.Unity", @"Wrappers\Unity", WrapperKind.Unity),
+		new("SecureVector2", "Vector2", "SecureValue.Unity", "Unity", WrapperKind.Unity),
 		new(
 			"SecureVector2Int",
 			"Vector2Int",
 			"SecureValue.Unity",
-			@"Wrappers\Unity",
+			"Unity",
 			WrapperKind.Unity
 		),
-		new("SecureVector3", "Vector3", "SecureValue.Unity", @"Wrappers\Unity", WrapperKind.Unity),
+		new("SecureVector3", "Vector3", "SecureValue.Unity", "Unity", WrapperKind.Unity),
 		new(
 			"SecureVector3Int",
 			"Vector3Int",
 			"SecureValue.Unity",
-			@"Wrappers\Unity",
+			"Unity",
 			WrapperKind.Unity
 		),
-		new("SecureVector4", "Vector4", "SecureValue.Unity", @"Wrappers\Unity", WrapperKind.Unity),
-		new("SecureRect", "Rect", "SecureValue.Unity", @"Wrappers\Unity", WrapperKind.Unity),
-		new("SecureRectInt", "RectInt", "SecureValue.Unity", @"Wrappers\Unity", WrapperKind.Unity),
-		new("SecureBounds", "Bounds", "SecureValue.Unity", @"Wrappers\Unity", WrapperKind.Unity),
+		new("SecureVector4", "Vector4", "SecureValue.Unity", "Unity", WrapperKind.Unity),
+		new("SecureRect", "Rect", "SecureValue.Unity", "Unity", WrapperKind.Unity),
+		new("SecureRectInt", "RectInt", "SecureValue.Unity", "Unity", WrapperKind.Unity),
+		new("SecureBounds", "Bounds", "SecureValue.Unity", "Unity", WrapperKind.Unity),
 		new(
 			"SecureBoundsInt",
 			"BoundsInt",
 			"SecureValue.Unity",
-			@"Wrappers\Unity",
+			"Unity",
 			WrapperKind.Unity
 		),
-		new("SecureColor", "Color", "SecureValue.Unity", @"Wrappers\Unity", WrapperKind.Unity),
-		new("SecureColor32", "Color32", "SecureValue.Unity", @"Wrappers\Unity", WrapperKind.Unity),
+		new("SecureColor", "Color", "SecureValue.Unity", "Unity", WrapperKind.Unity),
+		new("SecureColor32", "Color32", "SecureValue.Unity", "Unity", WrapperKind.Unity),
 		new(
 			"SecureQuaternion",
 			"Quaternion",
 			"SecureValue.Unity",
-			@"Wrappers\Unity",
+			"Unity",
 			WrapperKind.Unity
 		),
 		new(
 			"SecureMatrix4x4",
 			"Matrix4x4",
 			"SecureValue.Unity",
-			@"Wrappers\Unity",
+			"Unity",
 			WrapperKind.Unity
 		),
-		new("SecurePlane", "Plane", "SecureValue.Unity", @"Wrappers\Unity", WrapperKind.Unity),
-		new("SecureRay", "Ray", "SecureValue.Unity", @"Wrappers\Unity", WrapperKind.Unity),
+		new("SecurePlane", "Plane", "SecureValue.Unity", "Unity", WrapperKind.Unity),
+		new("SecureRay", "Ray", "SecureValue.Unity", "Unity", WrapperKind.Unity),
 		new(
 			"SecureLayerMask",
 			"LayerMask",
 			"SecureValue.Unity",
-			@"Wrappers\Unity",
+			"Unity",
 			WrapperKind.Unity
 		),
 	};
