@@ -16,13 +16,9 @@ namespace SecureValue.Unity
 		static DefineSymbolInitializerUnity()
 		{
 #if UNITY_2021_2_OR_NEWER
-			AddDefines(NamedBuildTarget.Standalone);
+			// Server shares the Standalone group, which maps to the desktop target.
 			AddDefines(NamedBuildTarget.Server);
-			AddDefines(NamedBuildTarget.Android);
-			AddDefines(NamedBuildTarget.iOS);
-			AddDefines(NamedBuildTarget.WebGL);
-			AddDefines(NamedBuildTarget.WindowsStoreApps);
-#else
+#endif
 			foreach (BuildTargetGroup group in Enum.GetValues(typeof(BuildTargetGroup)))
 			{
 				if (group == BuildTargetGroup.Unknown)
@@ -30,14 +26,19 @@ namespace SecureValue.Unity
 
 				try
 				{
+#if UNITY_2021_2_OR_NEWER
+					var target = NamedBuildTarget.FromBuildTargetGroup(group);
+					if (target != NamedBuildTarget.Unknown)
+						AddDefines(target);
+#else
 					AddDefines(group);
+#endif
 				}
 				catch (ArgumentException)
 				{
 					// Unsupported build target group.
 				}
 			}
-#endif
 		}
 
 #if UNITY_2021_2_OR_NEWER

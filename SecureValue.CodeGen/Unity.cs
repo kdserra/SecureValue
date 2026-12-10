@@ -1,8 +1,7 @@
 // Unity engine-type twins (namespace SecureValue.Unity, whole-file
-// UNITY_5_3_OR_NEWER guarded): ==/!= self-with-plain everywhere the hand
-// (P,P) proves engine == exists, EXCEPT Ray and Color32: UnityEngine defines
-// no ==/!= on those two, so their twins route through
-// Equals like the hand (P,P) forms do. Arithmetic self-twins only for certain
+// UNITY_5_3_OR_NEWER guarded): use native ==/!= where available across
+// supported editors. Plane shares its wrapped comparison helper; Ray,
+// Color32 and RectInt use Equals. Arithmetic self-twins only for certain
 // engine forms (vectors/Color/Quaternion/Matrix products), scalar twins
 // forward-only (no pairs exist out here to rescue a mirror tie, so reverse
 // goes through the engine via conversions).
@@ -42,10 +41,9 @@ internal static class Unity
 
 	public static void EmitUnityTwins(StringBuilder sb, string secure, string primitive)
 	{
-		bool equalsBased = secure is "SecureRay" or "SecureColor32";
 		foreach (string op in new[] { "==", "!=" })
 		{
-			SelfBool(sb, secure, primitive, op, equalsBased);
+			SelfBool(sb, secure, primitive, op);
 		}
 
 		if (SelfArithmetic.TryGetValue(secure, out string[]? arith))
@@ -69,19 +67,19 @@ internal static class Unity
 		}
 	}
 
-	private static void SelfBool(
-		StringBuilder sb,
-		string secure,
-		string primitive,
-		string op,
-		bool equalsBased
-	)
+	private static void SelfBool(StringBuilder sb, string secure, string primitive, string op)
 	{
-		// Equals-routed bodies for engine types without ==/!= (Ray, Color32):
-		// a.Decrypted.Equals(b) / !a.Decrypted.Equals(b) forward,
-		// a.Equals(b.Decrypted) / !a.Equals(b.Decrypted) reverse.
-		string fwdBody = op == "==" ? "a.Decrypted.Equals(b);" : "!a.Decrypted.Equals(b);";
-		string revBody = op == "==" ? "a.Equals(b.Decrypted);" : "!a.Equals(b.Decrypted);";
+		string Comparison(string left, string right)
+		{
+			string negate = op == "!=" ? "!" : "";
+			return secure switch
+			{
+				"SecurePlane" => $"{negate}OperatorEquals({left}, {right})",
+				"SecureRay" or "SecureColor32" or "SecureRectInt" =>
+					$"{negate}{left}.Equals({right})",
+				_ => $"{left} {op} {right}",
+			};
+		}
 		sb.Append(
 			Doc(
 				$"Tests a secured {primitive} value and a plain {primitive} value for {(op == "==" ? "equality" : "inequality")}."
@@ -89,7 +87,7 @@ internal static class Unity
 		);
 		sb.Append(Inline);
 		sb.Append($"\t\tpublic static bool operator {op}({secure} a, {primitive} b) =>\n");
-		sb.Append(equalsBased ? $"\t\t\t{fwdBody}\n" : $"\t\t\ta.Decrypted {op} b;\n");
+		sb.Append($"\t\t\t{Comparison("a.Decrypted", "b")};\n");
 		sb.Append(
 			Doc(
 				$"Tests a plain {primitive} value and a secured {primitive} value for {(op == "==" ? "equality" : "inequality")}."
@@ -97,7 +95,7 @@ internal static class Unity
 		);
 		sb.Append(Inline);
 		sb.Append($"\t\tpublic static bool operator {op}({primitive} a, {secure} b) =>\n");
-		sb.Append(equalsBased ? $"\t\t\t{revBody}\n" : $"\t\t\ta {op} b.Decrypted;\n");
+		sb.Append($"\t\t\t{Comparison("a", "b.Decrypted")};\n");
 	}
 
 	private static void SelfValue(StringBuilder sb, string secure, string primitive, string op)

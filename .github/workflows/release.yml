@@ -66,6 +66,9 @@ jobs:
             git push || echo "::warning::Format push-back failed; will retry on the next push."
           fi
 
+      - name: Check generated wrappers before staging
+        run: dotnet run --project SecureValue.CodeGen -- --check
+
       - name: Sync Unity Generated staging
         run: dotnet run Tools/build-unity-package.cs
 

@@ -155,15 +155,20 @@ namespace SecureValue.Unity
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public override string ToString() => Decrypted.ToString();
 
+		// Unity 2021.3 has no Plane operators. Match newer editors' vector tolerance
+		// for the normal and exact floating-point comparison for the distance.
+		private static bool OperatorEquals(Plane left, Plane right) =>
+			left.normal == right.normal && left.distance == right.distance;
+
 		/// <summary>Tests two secured Plane values for equality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static bool operator ==(SecurePlane left, SecurePlane right) =>
-			left.Decrypted == right.Decrypted;
+			OperatorEquals(left.Decrypted, right.Decrypted);
 
 		/// <summary>Tests two secured Plane values for inequality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static bool operator !=(SecurePlane left, SecurePlane right) =>
-			left.Decrypted != right.Decrypted;
+			!OperatorEquals(left.Decrypted, right.Decrypted);
 	}
 }
 #endif

@@ -14,22 +14,22 @@ namespace SecureValue.Unity
 		/// <summary>Tests a secured RectInt value and a plain RectInt value for equality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static bool operator ==(SecureRectInt a, RectInt b) =>
-			a.Decrypted == b;
+			a.Decrypted.Equals(b);
 
 		/// <summary>Tests a plain RectInt value and a secured RectInt value for equality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static bool operator ==(RectInt a, SecureRectInt b) =>
-			a == b.Decrypted;
+			a.Equals(b.Decrypted);
 
 		/// <summary>Tests a secured RectInt value and a plain RectInt value for inequality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static bool operator !=(SecureRectInt a, RectInt b) =>
-			a.Decrypted != b;
+			!a.Decrypted.Equals(b);
 
 		/// <summary>Tests a plain RectInt value and a secured RectInt value for inequality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static bool operator !=(RectInt a, SecureRectInt b) =>
-			a != b.Decrypted;
+			!a.Equals(b.Decrypted);
 
 		/// <summary>Compares the decrypted value with a plain RectInt value for equality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]

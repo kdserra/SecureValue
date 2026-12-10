@@ -139,6 +139,40 @@ namespace SecureValue.Unity.Tests
 			}
 		}
 
+#if UNITY_2021_2_OR_NEWER
+		[Test]
+		public void AdditionalBuildTargetsReceiveThePackageSymbol()
+		{
+			foreach (var target in new[] {
+				UnityEditor.Build.NamedBuildTarget.Server,
+				UnityEditor.Build.NamedBuildTarget.tvOS,
+				UnityEditor.Build.NamedBuildTarget.PS4,
+				UnityEditor.Build.NamedBuildTarget.NintendoSwitch,
+			})
+			{
+				CollectionAssert.Contains(
+					PlayerSettings.GetScriptingDefineSymbols(target).Split(';'),
+					"SECUREVALUE", target.TargetName);
+			}
+		}
+#endif
+
+		[Test]
+		public void PlaneAndRectIntMixedComparisonsAgreeInBothDirections()
+		{
+			var plane = new Plane(Vector3.up, 1);
+			SecurePlane near = new Plane(new Vector3(0.000001f, 1, 0), 1);
+			Assert.IsTrue(near == plane && plane == near);
+			plane.distance = 2;
+			Assert.IsTrue(near != plane && plane != near);
+
+			var rect = new RectInt(2, 3, 4, 5);
+			SecureRectInt wrapped = rect;
+			Assert.IsTrue(wrapped == rect && rect == wrapped);
+			rect.width++;
+			Assert.IsTrue(wrapped != rect && rect != wrapped);
+		}
+
 		[Test]
 		public void NumericsVectorContainingNaNCanBeFoundInHashSet()
 		{

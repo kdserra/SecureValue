@@ -14,22 +14,22 @@ namespace SecureValue.Unity
 		/// <summary>Tests a secured Plane value and a plain Plane value for equality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static bool operator ==(SecurePlane a, Plane b) =>
-			a.Decrypted == b;
+			OperatorEquals(a.Decrypted, b);
 
 		/// <summary>Tests a plain Plane value and a secured Plane value for equality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static bool operator ==(Plane a, SecurePlane b) =>
-			a == b.Decrypted;
+			OperatorEquals(a, b.Decrypted);
 
 		/// <summary>Tests a secured Plane value and a plain Plane value for inequality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static bool operator !=(SecurePlane a, Plane b) =>
-			a.Decrypted != b;
+			!OperatorEquals(a.Decrypted, b);
 
 		/// <summary>Tests a plain Plane value and a secured Plane value for inequality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static bool operator !=(Plane a, SecurePlane b) =>
-			a != b.Decrypted;
+			!OperatorEquals(a, b.Decrypted);
 
 		/// <summary>Compares the decrypted value with a plain Plane value for equality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]

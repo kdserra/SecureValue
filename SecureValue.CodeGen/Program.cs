@@ -13,6 +13,9 @@ using SecureValue.CodeGen;
 bool checkOnly = args.Contains("--check", StringComparer.Ordinal);
 string repoRoot = FindRepoRoot(Environment.CurrentDirectory);
 int changed = 0;
+var expected = new HashSet<string>(
+	OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal
+);
 
 foreach (WrapperSpec spec in Spec.All)
 {
@@ -121,11 +124,18 @@ foreach (WrapperSpec spec in Spec.All)
 
 	Interfaces.EmitFor(members, spec);
 	Parsable.EmitFor(members, spec);
-	GenWriter.WriteWrapper(repoRoot, spec, members.ToString(), checkOnly, ref changed);
+	expected.Add(
+		GenWriter.WriteWrapper(repoRoot, spec, members.ToString(), checkOnly, ref changed)
+	);
 }
 
+changed += GenWriter.CheckStaleOutputs(
+	Path.Combine(repoRoot, "SecureValue", "Wrappers"),
+	expected,
+	checkOnly
+);
 Console.WriteLine(
-	checkOnly ? $"codegen check: {changed} drifted file(s)" : $"codegen: {changed} file(s) written"
+	checkOnly ? $"codegen check: {changed} drifted file(s)" : $"codegen: {changed} file(s) updated"
 );
 return checkOnly && changed != 0 ? 1 : 0;
 
