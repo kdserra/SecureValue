@@ -56,9 +56,23 @@ namespace SecureValue
 		{
 			if (_cell.TryUnprotect(out ulong ticks, out ulong packedOffset))
 			{
-				var offset = new TimeSpan(0, (int)(ushort)packedOffset - 1024, 0);
-				value = new DateTimeOffset(Bits.ToLong(ticks), offset);
-				return true;
+				const int offsetBias = 1024;
+				const int maxMinutes = 14 * 60;
+				if (
+					ticks <= (ulong)DateTime.MaxValue.Ticks
+					&& packedOffset >= offsetBias - maxMinutes
+					&& packedOffset <= offsetBias + maxMinutes
+				)
+				{
+					long offsetTicks = ((long)packedOffset - offsetBias) * TimeSpan.TicksPerMinute;
+					long utcTicks = (long)ticks - offsetTicks;
+					if (utcTicks >= 0 && utcTicks <= DateTime.MaxValue.Ticks)
+					{
+						value = new DateTimeOffset((long)ticks, TimeSpan.FromTicks(offsetTicks));
+						return true;
+					}
+				}
+				// Authenticated data from an older field type can be an invalid date.
 			}
 			value = default;
 			return false;

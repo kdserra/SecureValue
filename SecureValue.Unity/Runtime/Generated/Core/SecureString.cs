@@ -181,7 +181,7 @@ namespace SecureValue
 		}
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		private static uint[] PackCopy(ulong salt, ReadOnlySpan<ulong> ciphers, in KeySet saveKey)
+		private uint[] PackCopy(ulong salt, ReadOnlySpan<ulong> ciphers, in KeySet saveKey)
 		{
 			ulong[] words = new ulong[ciphers.Length + 2 + KeySet.WordCount];
 			words[0] = salt;
@@ -196,12 +196,18 @@ namespace SecureValue
 			// The tag covers the ciphers AND the key words (the tag slot itself
 			// reads as zero while hashing); short Mac inputs mix rk.K3 only, so a
 			// cipher-only tag would leave key-word flips silent.
-			words[ciphers.Length + 1] = Vault.ComputeTag(
+			uint storageTag = Vault.ComputeTag(
 				words.AsSpan(1, ciphers.Length + 1 + KeySet.WordCount),
 				rkS
 			);
+			// Released readers verify the low word and ignore the high word.
+			words[ciphers.Length + 1] = storageTag | ((ulong)LengthTag(_length, storageTag, rkS) << 32);
 			return SerializationFormat.Pack(words);
 		}
+
+		// Zero in the high word identifies saves from before the length tag.
+		private static uint LengthTag(int length, uint storageTag, in KeySet keys) =>
+			Vault.ComputeTag((ulong)(uint)length, storageTag, keys) | 1U;
 
 		void ISecureSerialization.LoadFromSerialized(uint[]? packed) => LoadFromSerialized(packed);
 
@@ -214,11 +220,11 @@ namespace SecureValue
 				this = default;
 				return;
 			}
-			_length = (int)packed[0];
+			int length = (int)packed[0];
 			int halfUints = (packed.Length - 1) / 2;
 			int cipherCount = halfUints / 2 - 2 - KeySet.WordCount;
 			// Length/word-count coherence: a lying length prefix is tampered data.
-			if (_length < 0 || cipherCount != (_length + 3) / 4)
+			if (length < 0 || cipherCount != WordCountForLength(length))
 			{
 				Vault.ThrowTampered();
 			}
@@ -226,7 +232,7 @@ namespace SecureValue
 				packed,
 				1,
 				cipherCount,
-				_length,
+				length,
 				out ulong saltA,
 				out ulong[] cA,
 				out uint tagA
@@ -235,33 +241,37 @@ namespace SecureValue
 				packed,
 				1 + halfUints,
 				cipherCount,
-				_length,
+				length,
 				out ulong saltB,
 				out ulong[] cB,
 				out uint tagB
 			);
-			if (cipherCount == 0)
+			if (!okA && !okB)
 			{
-				// No words: both salts zero = never-assigned default (stays null);
-				// both nonzero = stored "" (materialized empty); mixed = tampered.
-				if (saltA == 0UL && saltB == 0UL)
-				{
-					_salt = 0UL;
-					_ciphers = null!;
-					_tag = 0U;
-					_saltB = 0UL;
-					_ciphersB = null!;
-					_tagB = 0U;
-					_mode = StorageMode.Unassigned;
-					return;
-				}
-				if (saltA != 0UL && saltB != 0UL)
-				{
-					SealAll(ReadOnlySpan<char>.Empty);
-					return;
-				}
 				Vault.ThrowTampered();
 			}
+			if (length == 0)
+			{
+				// Legacy saves distinguished unset from assigned empty by the verified salt.
+				if (okA && okB && (saltA == 0UL) != (saltB == 0UL))
+				{
+					Vault.ThrowTampered();
+				}
+				if ((okA ? saltA : saltB) == 0UL)
+				{
+					this = default;
+				}
+				else
+				{
+					SealAll(ReadOnlySpan<char>.Empty);
+				}
+				if (!okA || !okB)
+				{
+					TamperingNotifier.Raise();
+				}
+				return;
+			}
+			_length = length;
 			if (okA && okB)
 			{
 				PlaceHalf(saltA, cA, tagA, backup: false);
@@ -380,10 +390,11 @@ namespace SecureValue
 			salt = words[0];
 			KeySet rkS = Keys.Derive(salt, KeySet.FromWords(words.AsSpan(cipherCount + 2)));
 			uint storedTag = (uint)words[cipherCount + 1];
+			uint lengthTag = (uint)(words[cipherCount + 1] >> 32);
 			words[cipherCount + 1] = 0UL;
 			if (
 				Vault.ComputeTag(words.AsSpan(1, cipherCount + 1 + KeySet.WordCount), rkS)
-				!= storedTag
+				!= storedTag || (lengthTag != 0 && lengthTag != LengthTag(length, storedTag, rkS))
 			)
 			{
 				ciphers = null!;

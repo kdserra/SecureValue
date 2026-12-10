@@ -222,6 +222,64 @@ namespace SecureValue.Tests
 		}
 
 		[Fact]
+		public void LegacyEmptyAndTrailingNullSavesStillLoad()
+		{
+			// Captured from a6e3357, before the length tag was introduced.
+			Check("", "AAAAAPsgPEbAiJQFIQeYTwAAAAAxzvQ9XlqH5lCgU5Iwv55SuEreo8A2J88ERdxfxSDZLBa/aD9u8qkJW7lGhgAAAAD18XeQRL53nxHUX7+eZeGTqT4E2fOdXbK1CiGDj8E9iQ==");
+			Check("pile\0", "BQAAAMwAIANu1UTyH4H0kX5IdPgmhViuRuGXGjZeBf0AAAAAeyrsKuJs+kDPsU7Q/Jw9o36EjYCNGw1ZfZeMgy8inxRiHazk3WQEfLexopa4p2c/t3IC3/zqx1R+HenBAAAAAC49BVpUDl4RLwgHa1Q33BBF2SyYynM2XQrRbUakYc/4");
+
+			static void Check(string expected, string fixture)
+			{
+				byte[] bytes = Convert.FromBase64String(fixture);
+				uint[] words = new uint[bytes.Length / sizeof(uint)];
+				for (int i = 0; i < words.Length; i++)
+				{
+					words[i] = System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(
+						bytes.AsSpan(i * sizeof(uint))
+					);
+				}
+				ISecureSerialization restored = default(SecureString);
+				restored.LoadFromSerialized(words);
+				Assert.False(restored.IsUnset);
+				Assert.Equal(expected, ((SecureString)restored).Decrypted);
+			}
+		}
+
+		[Theory]
+		[InlineData("abcd")]
+		[InlineData("0123456789abcdefghi\0")]
+		public void PortableSaveRejectsChangedLengthWithinSameWord(string value)
+		{
+			ISecureSerialization source = new SecureString(value);
+			uint[] saved = source.SaveToSerialized();
+			saved[0]--;
+			Assert.Throws<TamperedException>(() => source.LoadFromSerialized(saved));
+			Assert.Equal(value, ((SecureString)source).Decrypted);
+		}
+
+		[Theory]
+		[InlineData(true, false)]
+		[InlineData(false, true)]
+		[InlineData(true, true)]
+		public void EmptySaveRecoversOnlyFromAValidCopy(bool primary, bool backup)
+		{
+			ISecureSerialization source = new SecureString("");
+			uint[] saved = source.SaveToSerialized();
+			int half = (saved.Length - 1) / 2;
+			if (primary) saved[3] ^= 1;
+			if (backup) saved[3 + half] ^= 1;
+			ISecureSerialization restored = default(SecureString);
+			if (primary && backup)
+			{
+				Assert.Throws<TamperedException>(() => restored.LoadFromSerialized(saved));
+				return;
+			}
+			restored.LoadFromSerialized(saved);
+			Assert.False(restored.IsUnset);
+			Assert.Equal("", ((SecureString)restored).Decrypted);
+		}
+
+		[Fact]
 		public void Serialization_EmptyRoundTrips()
 		{
 			object box = (SecureString)"";

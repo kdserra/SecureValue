@@ -25,6 +25,17 @@ namespace SecureValue.Tests
 
 		// ---------- success: one representative round-trip per type ----------
 
+		[Fact]
+		public void DateTimeOffset_InvalidSavedFieldsReturnFalse()
+		{
+			ISecureSerialization guid = new SecureGuid(Guid.Empty);
+			ISecureSerialization restored = default(SecureDateTimeOffset);
+			restored.LoadFromSerialized(guid.SaveToSerialized());
+			Assert.False(((SecureDateTimeOffset)restored).TryDecrypt(out DateTimeOffset value));
+			Assert.Equal(default, value);
+			Assert.False(TamperingNotifier.HasDetectedTampering);
+		}
+
 		[Theory]
 		[InlineData(true)]
 		[InlineData(false)]

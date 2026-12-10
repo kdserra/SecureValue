@@ -1,15 +1,7 @@
 //:property TargetFramework=net10.0
 
-// Local-iteration helper: rebuilds the Unity package staging, then replaces an
-// outdated installed copy with the fresh package. Runs
-// Tools/build-unity-package.cs, deletes <targetDir>, and copies the repo's
-// SecureValue.Unity folder to <targetDir>. One command instead of
-// delete / rebuild / copy by hand (e.g. refreshing a sandbox Assets copy).
-//
+// Local iteration: stage the package in a sibling directory before replacing the installation.
 // Run: dotnet run Tools/build-unity-package-then-copy.cs -- <targetDir>
-//   <targetDir>  path of the outdated installed copy to replace.
-//                It is deleted first (its parent must already exist), then the
-//                fresh SecureValue.Unity package is copied in its place.
 
 using System.Diagnostics;
 
@@ -24,8 +16,6 @@ if (
 		"Usage: dotnet run Tools/build-unity-package-then-copy.cs -- <targetDir>"
 	);
 	Console.Error.WriteLine("  <targetDir>  path of the outdated installed copy to replace.");
-	Console.Error.WriteLine("               It is deleted first, then the fresh SecureValue.Unity");
-	Console.Error.WriteLine("               package is copied in its place.");
 	return 2;
 }
 
@@ -73,42 +63,109 @@ if (
 	return 1;
 }
 
-if (File.Exists(target) && !Directory.Exists(target))
-{
-	File.SetAttributes(target, FileAttributes.Normal);
-	File.Delete(target);
-	Console.WriteLine($"removed stale file {target}");
-}
-else if (Directory.Exists(target))
-{
-	foreach (string dir in Directory.EnumerateDirectories(target, "*", SearchOption.AllDirectories))
-	{
-		File.SetAttributes(dir, FileAttributes.Normal);
-	}
-	foreach (string file in Directory.EnumerateFiles(target, "*", SearchOption.AllDirectories))
-	{
-		File.SetAttributes(file, FileAttributes.Normal);
-	}
-	File.SetAttributes(target, FileAttributes.Normal);
-	Directory.Delete(target, recursive: true);
-	Console.WriteLine($"removed outdated {target}");
-}
-
+string staging = Path.Combine(parent, $".securevalue-stage-{Guid.NewGuid():N}");
+string backup = Path.Combine(parent, $".securevalue-backup-{Guid.NewGuid():N}");
 int copied = 0;
-foreach (string dir in Directory.EnumerateDirectories(source, "*", SearchOption.AllDirectories))
+Directory.CreateDirectory(staging);
+try
 {
-	Directory.CreateDirectory(Path.Combine(target, Path.GetRelativePath(source, dir)));
+	foreach (string dir in Directory.EnumerateDirectories(source, "*", SearchOption.AllDirectories))
+	{
+		Directory.CreateDirectory(Path.Combine(staging, Path.GetRelativePath(source, dir)));
+	}
+	foreach (string file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
+	{
+		File.Copy(file, Path.Combine(staging, Path.GetRelativePath(source, file)));
+		copied++;
+	}
+
+	bool hadDirectory = Directory.Exists(target);
+	bool hadFile = !hadDirectory && File.Exists(target);
+	if (hadDirectory)
+	{
+		Directory.Move(target, backup);
+	}
+	else if (hadFile)
+	{
+		File.Move(target, backup);
+	}
+	try
+	{
+		Directory.Move(staging, target);
+	}
+	catch
+	{
+		// If restoration itself fails, leave the previous installation at the reported path.
+		Console.Error.WriteLine($"Replacement failed for {target}.");
+		if (hadDirectory || hadFile)
+		{
+			Console.Error.WriteLine($"Restoring the previous installation from {backup}.");
+			if (hadDirectory)
+			{
+				Directory.Move(backup, target);
+			}
+			else
+			{
+				File.Move(backup, target);
+			}
+		}
+		throw;
+	}
+	if (hadDirectory || hadFile)
+	{
+		CleanTemporaryCopy(backup);
+	}
 }
-foreach (string file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
+finally
 {
-	string dest = Path.Combine(target, Path.GetRelativePath(source, file));
-	Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
-	File.Copy(file, dest, overwrite: true);
-	copied++;
+	if (Directory.Exists(staging))
+	{
+		CleanTemporaryCopy(staging);
+	}
 }
 
 Console.WriteLine($"copied {copied} files to {target}");
 return 0;
+
+static void CleanTemporaryCopy(string path)
+{
+	try
+	{
+		DeleteEntry(path);
+	}
+	catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+	{
+		Console.Error.WriteLine($"Could not clean up {path}: {ex.Message}");
+	}
+}
+
+static void DeleteEntry(string path)
+{
+	FileAttributes attributes = File.GetAttributes(path);
+	bool directory = (attributes & FileAttributes.Directory) != 0;
+	if ((attributes & FileAttributes.ReparsePoint) == 0)
+	{
+		if (directory)
+		{
+			foreach (string entry in Directory.EnumerateFileSystemEntries(path))
+			{
+				DeleteEntry(entry);
+			}
+		}
+		if ((attributes & FileAttributes.ReadOnly) != 0)
+		{
+			File.SetAttributes(path, attributes & ~FileAttributes.ReadOnly);
+		}
+	}
+	if (directory)
+	{
+		Directory.Delete(path);
+	}
+	else
+	{
+		File.Delete(path);
+	}
+}
 
 static bool IsSameOrInside(string path, string dir) =>
 	path.Equals(dir, StringComparison.OrdinalIgnoreCase)
