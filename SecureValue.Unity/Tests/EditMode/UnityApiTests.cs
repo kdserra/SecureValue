@@ -36,7 +36,9 @@ namespace SecureValue.Unity.Tests
 				const BindingFlags fields = BindingFlags.Instance | BindingFlags.NonPublic;
 				var nameField = typeof(SecureValueDemo).GetField("playerName", fields);
 				var lastField = typeof(SecureValueDemo).GetField("puzzleSolutionNumber", fields);
-				Assert.IsFalse(((SecureValue.Numerics.SecureBigInteger)lastField.GetValue(demo)).IsUnset);
+				Assert.IsFalse(
+					((SecureValue.Numerics.SecureBigInteger)lastField.GetValue(demo)).IsUnset
+				);
 				nameField.SetValue(demo, (SecureString)"Player");
 				typeof(SecureValueDemo).GetMethod("Reset", fields).Invoke(demo, null);
 				Assert.IsTrue(((SecureString)nameField.GetValue(demo)).IsUnset);
