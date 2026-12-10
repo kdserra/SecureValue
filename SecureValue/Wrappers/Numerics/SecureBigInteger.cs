@@ -524,7 +524,10 @@ namespace SecureValue.Numerics
 			{
 				null => 1,
 				SecureBigInteger other => CompareTo(other),
-				_ => throw new ArgumentException("Object must be of type SecureBigInteger.", nameof(obj)),
+				_ => throw new ArgumentException(
+					"Object must be of type SecureBigInteger.",
+					nameof(obj)
+				),
 			};
 
 		/// <summary>Parses a string into its secured form.</summary>

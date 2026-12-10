@@ -127,8 +127,7 @@ namespace SecureValue.Numerics
 		{
 			Complex left = Decrypted;
 			Complex right = other.Decrypted;
-			return left.Real.Equals(right.Real)
-				&& left.Imaginary.Equals(right.Imaginary);
+			return left.Real.Equals(right.Real) && left.Imaginary.Equals(right.Imaginary);
 		}
 
 		/// <summary>Compares this value with another object for equality.</summary>

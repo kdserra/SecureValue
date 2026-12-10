@@ -13,7 +13,8 @@ namespace SecureValue.Unity
 	{
 		protected override decimal Get(SecureDecimal wrapper) => wrapper;
 
-		private static string DisplayText(decimal value) => value.ToString(CultureInfo.InvariantCulture);
+		private static string DisplayText(decimal value) =>
+			value.ToString(CultureInfo.InvariantCulture);
 
 		protected override bool SameDisplay(decimal first, decimal other) =>
 			DisplayText(first) == DisplayText(other);
@@ -28,11 +29,7 @@ namespace SecureValue.Unity
 		)
 		{
 			EditorGUI.BeginChangeCheck();
-			string next = EditorGUI.TextField(
-				position,
-				label,
-				DisplayText(value)
-			);
+			string next = EditorGUI.TextField(position, label, DisplayText(value));
 			if (
 				EditorGUI.EndChangeCheck()
 				&& decimal.TryParse(

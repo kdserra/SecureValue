@@ -261,7 +261,11 @@ namespace SecureValue.Unity
 		protected virtual int ControlLines => 1;
 
 		public override float GetPropertyHeight(SerializedProperty property, GUIContent label) =>
-			HeightForLines(!EditorGUIUtility.wideMode && Components != null ? 1 + Components.Rows : ControlLines);
+			HeightForLines(
+				!EditorGUIUtility.wideMode && Components != null
+					? 1 + Components.Rows
+					: ControlLines
+			);
 
 		/// <summary>Total height for a drawer spanning <paramref name="lines"/> control rows.</summary>
 		protected static float HeightForLines(int lines) =>

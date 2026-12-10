@@ -60,7 +60,10 @@ namespace SecureValue.Tests
 				Assert.True(SerializationFormat.TryUnpack(packed, words));
 				Cell legacyCell = default;
 				legacyCell.RestoreStorageWords(words, KeySet.FromWords(words.Slice(6)));
-				Assert.Equal((ulong)local.Ticks | ((ulong)DateTimeKind.Local << 62), legacyCell.Unprotect());
+				Assert.Equal(
+					(ulong)local.Ticks | ((ulong)DateTimeKind.Local << 62),
+					legacyCell.Unprotect()
+				);
 				ISecureSerialization restored = default(SecureDateTime);
 				restored.LoadFromSerialized(packed);
 				Assert.True(((SecureDateTime)restored).TryDecrypt(out DateTime result));

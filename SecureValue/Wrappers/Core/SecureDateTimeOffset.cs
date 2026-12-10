@@ -172,7 +172,10 @@ namespace SecureValue
 			{
 				null => 1,
 				SecureDateTimeOffset other => CompareTo(other),
-				_ => throw new ArgumentException("Object must be of type SecureDateTimeOffset.", nameof(obj)),
+				_ => throw new ArgumentException(
+					"Object must be of type SecureDateTimeOffset.",
+					nameof(obj)
+				),
 			};
 
 		/// <summary>Tests two secured DateTimeOffset values for equality.</summary>

@@ -33,8 +33,13 @@ namespace SecureValue.Tests
 			var context = new System.Runtime.Loader.AssemblyLoadContext(null, isCollectible: true);
 			try
 			{
-				var assembly = context.LoadFromAssemblyPath(typeof(TamperingNotifier).Assembly.Location);
-				var notifier = assembly.GetType(typeof(TamperingNotifier).FullName!, throwOnError: true)!;
+				var assembly = context.LoadFromAssemblyPath(
+					typeof(TamperingNotifier).Assembly.Location
+				);
+				var notifier = assembly.GetType(
+					typeof(TamperingNotifier).FullName!,
+					throwOnError: true
+				)!;
 				var flag = notifier.GetProperty(nameof(TamperingNotifier.HasDetectedTampering))!;
 				Assert.False((bool)flag.GetValue(null)!);
 			}
@@ -131,11 +136,15 @@ namespace SecureValue.Tests
 			TamperingNotifier.TamperingDetected += original;
 			try
 			{
-				Parallel.For(0, 2048, _ =>
-				{
-					TamperingNotifier.TamperingDetected += equivalent;
-					TamperingNotifier.TamperingDetected -= original;
-				});
+				Parallel.For(
+					0,
+					2048,
+					_ =>
+					{
+						TamperingNotifier.TamperingDetected += equivalent;
+						TamperingNotifier.TamperingDetected -= original;
+					}
+				);
 				TamperingNotifier.Raise();
 				Assert.Equal(1, fired);
 			}

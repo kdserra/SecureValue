@@ -53,7 +53,12 @@ namespace SecureValue
 				{
 					current = _handlers;
 					combined = (Action?)Delegate.Combine(current, value);
-				} while (!ReferenceEquals(Interlocked.CompareExchange(ref _handlers, combined, current), current));
+				} while (
+					!ReferenceEquals(
+						Interlocked.CompareExchange(ref _handlers, combined, current),
+						current
+					)
+				);
 			}
 			remove
 			{
@@ -63,7 +68,12 @@ namespace SecureValue
 				{
 					current = _handlers;
 					combined = (Action?)Delegate.Remove(current, value);
-				} while (!ReferenceEquals(Interlocked.CompareExchange(ref _handlers, combined, current), current));
+				} while (
+					!ReferenceEquals(
+						Interlocked.CompareExchange(ref _handlers, combined, current),
+						current
+					)
+				);
 			}
 		}
 

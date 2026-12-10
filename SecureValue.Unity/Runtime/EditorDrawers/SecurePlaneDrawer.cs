@@ -13,7 +13,8 @@ namespace SecureValue.Unity
 	internal class SecurePlaneDrawer
 		: SecureValueDrawer<SecureValue.Numerics.SecurePlane, System.Numerics.Plane>
 	{
-		protected override InspectorComponents<System.Numerics.Plane> Components => ComponentLayouts.NumericsPlane;
+		protected override InspectorComponents<System.Numerics.Plane> Components =>
+			ComponentLayouts.NumericsPlane;
 
 		protected override System.Numerics.Plane Get(SecureValue.Numerics.SecurePlane wrapper) =>
 			wrapper;

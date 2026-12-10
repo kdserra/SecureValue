@@ -94,7 +94,10 @@ namespace SecureValue.Unity.Tests
 			var n = m;
 			n.m32 = b;
 			AssertHashLookup<SecureMatrix4x4>(m, n);
-			AssertHashLookup<SecureBounds>(new Bounds(first, Vector3.one), new Bounds(second, Vector3.one));
+			AssertHashLookup<SecureBounds>(
+				new Bounds(first, Vector3.one),
+				new Bounds(second, Vector3.one)
+			);
 			AssertHashLookup<SecureRay>(new Ray(first, Vector3.up), new Ray(second, Vector3.up));
 		}
 
@@ -120,7 +123,11 @@ namespace SecureValue.Unity.Tests
 
 		[TestCase(false, 2, 3)]
 		[TestCase(true, 1, 2)]
-		public void ComponentDrawerHeightIncludesNarrowLabel(bool wide, int vectorLines, int boundsLines)
+		public void ComponentDrawerHeightIncludesNarrowLabel(
+			bool wide,
+			int vectorLines,
+			int boundsLines
+		)
 		{
 			bool previous = EditorGUIUtility.wideMode;
 			try
@@ -128,10 +135,14 @@ namespace SecureValue.Unity.Tests
 				EditorGUIUtility.wideMode = wide;
 				float line = EditorGUIUtility.singleLineHeight;
 				float gap = EditorGUIUtility.standardVerticalSpacing;
-				Assert.AreEqual(vectorLines * line + (vectorLines - 1) * gap,
-					new SecureVector3UnityDrawer().GetPropertyHeight(null, GUIContent.none));
-				Assert.AreEqual(boundsLines * line + (boundsLines - 1) * gap,
-					new SecureBoundsUnityDrawer().GetPropertyHeight(null, GUIContent.none));
+				Assert.AreEqual(
+					vectorLines * line + (vectorLines - 1) * gap,
+					new SecureVector3UnityDrawer().GetPropertyHeight(null, GUIContent.none)
+				);
+				Assert.AreEqual(
+					boundsLines * line + (boundsLines - 1) * gap,
+					new SecureBoundsUnityDrawer().GetPropertyHeight(null, GUIContent.none)
+				);
 			}
 			finally
 			{
@@ -143,16 +154,21 @@ namespace SecureValue.Unity.Tests
 		[Test]
 		public void AdditionalBuildTargetsReceiveThePackageSymbol()
 		{
-			foreach (var target in new[] {
-				UnityEditor.Build.NamedBuildTarget.Server,
-				UnityEditor.Build.NamedBuildTarget.tvOS,
-				UnityEditor.Build.NamedBuildTarget.PS4,
-				UnityEditor.Build.NamedBuildTarget.NintendoSwitch,
-			})
+			foreach (
+				var target in new[]
+				{
+					UnityEditor.Build.NamedBuildTarget.Server,
+					UnityEditor.Build.NamedBuildTarget.tvOS,
+					UnityEditor.Build.NamedBuildTarget.PS4,
+					UnityEditor.Build.NamedBuildTarget.NintendoSwitch,
+				}
+			)
 			{
 				CollectionAssert.Contains(
 					PlayerSettings.GetScriptingDefineSymbols(target).Split(';'),
-					"SECUREVALUE", target.TargetName);
+					"SECUREVALUE",
+					target.TargetName
+				);
 			}
 		}
 #endif

@@ -13,7 +13,8 @@ namespace SecureValue.Unity
 	internal class SecureMatrix4x4Drawer
 		: SecureValueDrawer<SecureValue.Numerics.SecureMatrix4x4, System.Numerics.Matrix4x4>
 	{
-		protected override InspectorComponents<System.Numerics.Matrix4x4> Components => ComponentLayouts.NumericsMatrix4x4;
+		protected override InspectorComponents<System.Numerics.Matrix4x4> Components =>
+			ComponentLayouts.NumericsMatrix4x4;
 
 		protected override System.Numerics.Matrix4x4 Get(
 			SecureValue.Numerics.SecureMatrix4x4 wrapper

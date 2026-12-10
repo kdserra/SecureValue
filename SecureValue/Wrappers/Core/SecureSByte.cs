@@ -143,7 +143,10 @@ namespace SecureValue
 			{
 				null => 1,
 				SecureSByte other => CompareTo(other),
-				_ => throw new ArgumentException("Object must be of type SecureSByte.", nameof(obj)),
+				_ => throw new ArgumentException(
+					"Object must be of type SecureSByte.",
+					nameof(obj)
+				),
 			};
 
 		/// <summary>Parses a string into its secured form.</summary>

@@ -134,9 +134,7 @@ namespace SecureValue.Numerics
 		{
 			Vector3 left = Decrypted;
 			Vector3 right = other.Decrypted;
-			return left.X.Equals(right.X)
-				&& left.Y.Equals(right.Y)
-				&& left.Z.Equals(right.Z);
+			return left.X.Equals(right.X) && left.Y.Equals(right.Y) && left.Z.Equals(right.Z);
 		}
 
 		/// <summary>Compares this value with another object for equality.</summary>

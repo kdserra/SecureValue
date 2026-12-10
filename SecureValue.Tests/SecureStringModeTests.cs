@@ -239,8 +239,14 @@ namespace SecureValue.Tests
 		public void LegacyEmptyAndTrailingNullSavesStillLoad()
 		{
 			// Captured from a6e3357, before the length tag was introduced.
-			Check("", "AAAAAPsgPEbAiJQFIQeYTwAAAAAxzvQ9XlqH5lCgU5Iwv55SuEreo8A2J88ERdxfxSDZLBa/aD9u8qkJW7lGhgAAAAD18XeQRL53nxHUX7+eZeGTqT4E2fOdXbK1CiGDj8E9iQ==");
-			Check("pile\0", "BQAAAMwAIANu1UTyH4H0kX5IdPgmhViuRuGXGjZeBf0AAAAAeyrsKuJs+kDPsU7Q/Jw9o36EjYCNGw1ZfZeMgy8inxRiHazk3WQEfLexopa4p2c/t3IC3/zqx1R+HenBAAAAAC49BVpUDl4RLwgHa1Q33BBF2SyYynM2XQrRbUakYc/4");
+			Check(
+				"",
+				"AAAAAPsgPEbAiJQFIQeYTwAAAAAxzvQ9XlqH5lCgU5Iwv55SuEreo8A2J88ERdxfxSDZLBa/aD9u8qkJW7lGhgAAAAD18XeQRL53nxHUX7+eZeGTqT4E2fOdXbK1CiGDj8E9iQ=="
+			);
+			Check(
+				"pile\0",
+				"BQAAAMwAIANu1UTyH4H0kX5IdPgmhViuRuGXGjZeBf0AAAAAeyrsKuJs+kDPsU7Q/Jw9o36EjYCNGw1ZfZeMgy8inxRiHazk3WQEfLexopa4p2c/t3IC3/zqx1R+HenBAAAAAC49BVpUDl4RLwgHa1Q33BBF2SyYynM2XQrRbUakYc/4"
+			);
 
 			static void Check(string expected, string fixture)
 			{
@@ -280,8 +286,10 @@ namespace SecureValue.Tests
 			ISecureSerialization source = new SecureString("");
 			uint[] saved = source.SaveToSerialized();
 			int half = (saved.Length - 1) / 2;
-			if (primary) saved[3] ^= 1;
-			if (backup) saved[3 + half] ^= 1;
+			if (primary)
+				saved[3] ^= 1;
+			if (backup)
+				saved[3 + half] ^= 1;
 			ISecureSerialization restored = default(SecureString);
 			if (primary && backup)
 			{

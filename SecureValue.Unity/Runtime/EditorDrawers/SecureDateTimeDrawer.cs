@@ -19,7 +19,12 @@ namespace SecureValue.Unity
 		protected override SecureDateTime SetValue(DateTime value) => value;
 
 		internal static bool TryParseInput(string text, out DateTime parsed) =>
-			DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out parsed);
+			DateTime.TryParse(
+				text,
+				CultureInfo.InvariantCulture,
+				DateTimeStyles.RoundtripKind,
+				out parsed
+			);
 
 		protected override void DrawControl(
 			Rect position,

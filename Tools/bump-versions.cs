@@ -48,9 +48,13 @@ var project = XDocument.Parse(csprojText, LoadOptions.PreserveWhitespace | LoadO
 var rootElement = project.Root!;
 XNamespace ns = rootElement.Name.Namespace;
 var versions = rootElement.Elements(ns + "PropertyGroup").Elements(ns + "Version").ToArray();
-if (versions.Length != 1 || versions[0].Attribute("Condition") != null
+if (
+	versions.Length != 1
+	|| versions[0].Attribute("Condition") != null
 	|| versions[0].Parent!.Attribute("Condition") != null
-	|| versions[0].Nodes().ToArray() is not [XText value] || value is XCData)
+	|| versions[0].Nodes().ToArray() is not [XText value]
+	|| value is XCData
+)
 {
 	Console.Error.WriteLine($"Expected one unconditional text Version property in {csproj}");
 	return 1;

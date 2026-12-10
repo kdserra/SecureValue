@@ -39,7 +39,10 @@ namespace SecureValue.Tests
 			Check<DateOnly>(new SecureInt(-1), default(SecureDateOnly));
 			Check<TimeOnly>(new SecureLong(TimeSpan.TicksPerDay), default(SecureTimeOnly));
 			Check<System.Text.Rune>(new SecureInt(0xD800), default(SecureRune));
-			Check<decimal>(new SecureGuid(new Guid("ffffffff-ffff-ffff-ffff-ffffffffffff")), default(SecureDecimal));
+			Check<decimal>(
+				new SecureGuid(new Guid("ffffffff-ffff-ffff-ffff-ffffffffffff")),
+				default(SecureDecimal)
+			);
 			Assert.False(TamperingNotifier.HasDetectedTampering);
 		}
 

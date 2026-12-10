@@ -143,7 +143,10 @@ namespace SecureValue
 			{
 				null => 1,
 				SecureUShort other => CompareTo(other),
-				_ => throw new ArgumentException("Object must be of type SecureUShort.", nameof(obj)),
+				_ => throw new ArgumentException(
+					"Object must be of type SecureUShort.",
+					nameof(obj)
+				),
 			};
 
 		/// <summary>Parses a string into its secured form.</summary>

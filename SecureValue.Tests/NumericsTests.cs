@@ -121,7 +121,10 @@ namespace SecureValue.Tests
 			}
 			ISecureSerialization restored = default(SecureBigInteger);
 			restored.LoadFromSerialized(saved);
-			Assert.Equal(BigInteger.Parse("-123456789012345678901234567890"), ((SecureBigInteger)restored).Decrypted);
+			Assert.Equal(
+				BigInteger.Parse("-123456789012345678901234567890"),
+				((SecureBigInteger)restored).Decrypted
+			);
 		}
 
 		[Fact]
