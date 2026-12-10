@@ -179,6 +179,7 @@ namespace SecureValue.Unity
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public bool Equals(SecureMatrix4x4 other) => ComponentsEqual(Decrypted, other.Decrypted);
 
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		private static bool ComponentsEqual(Matrix4x4 left, Matrix4x4 right)
 		{
 			return SecureVector4.ComponentsEqual(left.GetColumn(0), right.GetColumn(0))

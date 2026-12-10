@@ -57,6 +57,7 @@ namespace SecureValue
 
 		private const ulong TicksMask = 0x3FFFFFFFFFFFFFFFUL;
 
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		private static DateTime Unpack(ulong word)
 		{
 			if ((word >> 62) == 3 && (word & TicksMask) <= (ulong)DateTime.MaxValue.Ticks)

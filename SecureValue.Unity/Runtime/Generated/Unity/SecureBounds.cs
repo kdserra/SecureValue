@@ -28,6 +28,7 @@ namespace SecureValue.Unity
 		public SecureBounds(Bounds value)
 			: this(value.center, value.extents) { }
 
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		private SecureBounds(Vector3 center, Vector3 dimensions)
 		{
 			_serialized = default;
@@ -36,6 +37,7 @@ namespace SecureValue.Unity
 			ProtectDimensions(center, dimensions);
 		}
 
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		private void ProtectDimensions(Vector3 center, Vector3 dimensions)
 		{
 			_cellA.Protect(W(center.x, center.y), W(center.z, dimensions.x));
@@ -77,9 +79,11 @@ namespace SecureValue.Unity
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		private static float F(ulong w) => BitConverter.Int32BitsToSingle(unchecked((int)(uint)w));
 
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		private static bool SameBits(float a, float b) =>
 			BitConverter.SingleToInt32Bits(a) == BitConverter.SingleToInt32Bits(b);
 
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		private static Bounds FromExtents(ulong lo, ulong hi, ulong rest) =>
 			new Bounds
 			{
@@ -195,6 +199,7 @@ namespace SecureValue.Unity
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public bool Equals(SecureBounds other) => ComponentsEqual(Decrypted, other.Decrypted);
 
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		private static bool ComponentsEqual(Bounds left, Bounds right)
 		{
 			return SecureVector3.ComponentsEqual(left.center, right.center)

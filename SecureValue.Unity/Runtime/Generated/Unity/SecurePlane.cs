@@ -157,6 +157,7 @@ namespace SecureValue.Unity
 
 		// Unity 2021.3 has no Plane operators. Match newer editors' vector tolerance
 		// for the normal and exact floating-point comparison for the distance.
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		private static bool OperatorEquals(Plane left, Plane right) =>
 			left.normal == right.normal && left.distance == right.distance;
 

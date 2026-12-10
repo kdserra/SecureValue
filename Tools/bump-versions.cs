@@ -15,7 +15,8 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using System.Text.RegularExpressions;
+using System.Xml;
+using System.Xml.Linq;
 
 if (args.Length != 1 || string.IsNullOrWhiteSpace(args[0]))
 {
@@ -29,20 +30,6 @@ string repoRoot = FindRepoRoot(Environment.CurrentDirectory);
 string packageJson = Path.Combine(repoRoot, "SecureValue.Unity", "package.json");
 JsonObject root = JsonNode.Parse(File.ReadAllText(packageJson))!.AsObject();
 string? currentJson = root["version"]?.GetValue<string>();
-if (currentJson == version)
-{
-	Console.WriteLine($"package.json already at {version}");
-}
-else
-{
-	root["version"] = version;
-	File.WriteAllText(
-		packageJson,
-		root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) + "\n"
-	);
-	Console.WriteLine($"package.json version {currentJson} -> {version}");
-}
-
 string csproj = Path.Combine(repoRoot, "SecureValue", "SecureValue.csproj");
 
 // Preserve the file's existing encoding (BOM or not): a naive
@@ -57,25 +44,52 @@ Encoding csprojEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: cspr
 string csprojText = csprojBom
 	? Encoding.UTF8.GetString(csprojRaw, 3, csprojRaw.Length - 3)
 	: Encoding.UTF8.GetString(csprojRaw);
-Match m = Regex.Match(csprojText, @"<Version>[^<]*</Version>");
-if (!m.Success)
+var project = XDocument.Parse(csprojText, LoadOptions.PreserveWhitespace | LoadOptions.SetLineInfo);
+var rootElement = project.Root!;
+XNamespace ns = rootElement.Name.Namespace;
+var versions = rootElement.Elements(ns + "PropertyGroup").Elements(ns + "Version").ToArray();
+if (versions.Length != 1 || versions[0].Attribute("Condition") != null
+	|| versions[0].Parent!.Attribute("Condition") != null
+	|| versions[0].Nodes().ToArray() is not [XText value] || value is XCData)
 {
-	Console.Error.WriteLine($"No <Version> element found in {csproj}");
+	Console.Error.WriteLine($"Expected one unconditional text Version property in {csproj}");
 	return 1;
 }
-string currentCsproj = m.Value["<Version>".Length..^"</Version>".Length];
+string currentCsproj = value.Value;
 if (currentCsproj == version)
 {
 	Console.WriteLine($"SecureValue.csproj already at {version}");
 }
 else
 {
-	string updated =
-		csprojText.Substring(0, m.Index)
-		+ $"<Version>{version}</Version>"
-		+ csprojText.Substring(m.Index + m.Length);
+	// Replace only this XML text node. Re-serializing the project would reformat
+	// multiline attributes and whitespace elsewhere in the file.
+	var location = (IXmlLineInfo)value;
+	int offset = 0;
+	for (int line = 1; line < location.LineNumber; line++)
+	{
+		offset = csprojText.IndexOfAny(['\r', '\n'], offset);
+		offset += csprojText.AsSpan(offset).StartsWith("\r\n") ? 2 : 1;
+	}
+	offset += location.LinePosition - 1;
+	int end = csprojText.IndexOf('<', offset);
+	string updated = csprojText[..offset] + new XText(version).ToString() + csprojText[end..];
 	File.WriteAllText(csproj, updated, csprojEncoding);
 	Console.WriteLine($"SecureValue.csproj version {currentCsproj} -> {version}");
+}
+
+if (currentJson == version)
+{
+	Console.WriteLine($"package.json already at {version}");
+}
+else
+{
+	root["version"] = version;
+	File.WriteAllText(
+		packageJson,
+		root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) + "\n"
+	);
+	Console.WriteLine($"package.json version {currentJson} -> {version}");
 }
 
 return 0;

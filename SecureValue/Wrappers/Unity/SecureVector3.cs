@@ -126,6 +126,7 @@ namespace SecureValue.Unity
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public bool Equals(SecureVector3 other) => ComponentsEqual(Decrypted, other.Decrypted);
 
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		internal static bool ComponentsEqual(Vector3 left, Vector3 right)
 		{
 			return left.x.Equals(right.x) && left.y.Equals(right.y) && left.z.Equals(right.z);

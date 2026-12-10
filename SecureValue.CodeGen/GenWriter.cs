@@ -199,7 +199,7 @@ internal static class GenWriter
 	public static bool WriteFile(string path, string content, bool checkOnly, ref int changed)
 	{
 		string? existing = File.Exists(path) ? File.ReadAllText(path) : null;
-		if (existing == content)
+		if (existing?.Replace("\r\n", "\n", StringComparison.Ordinal) == content)
 		{
 			return false;
 		}

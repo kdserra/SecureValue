@@ -164,6 +164,7 @@ namespace SecureValue.Unity
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public bool Equals(SecureRay other) => ComponentsEqual(Decrypted, other.Decrypted);
 
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		private static bool ComponentsEqual(Ray left, Ray right)
 		{
 			return SecureVector3.ComponentsEqual(left.origin, right.origin)

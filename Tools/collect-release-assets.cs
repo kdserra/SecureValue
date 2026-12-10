@@ -75,7 +75,7 @@ if (projects.Count == 0)
 if (
 	Run(
 		"dotnet",
-		$"build \"{Path.Combine(repoRoot, "SecureValue.slnx")}\" -c Release --no-restore --nologo -v minimal",
+		$"build \"{Path.Combine(repoRoot, "SecureValue.slnx")}\" -c Release --no-restore -p:Version={version} --nologo -v minimal",
 		repoRoot
 	) != 0
 )
