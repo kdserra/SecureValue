@@ -43,7 +43,7 @@ namespace SecureValue
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public bool TryDecrypt(out DateOnly value)
 		{
-			if (_cell.TryUnprotect(out ulong plain))
+			if (_cell.TryUnprotect(out ulong plain) && plain <= (ulong)DateOnly.MaxValue.DayNumber)
 			{
 				value = DateOnly.FromDayNumber((int)plain);
 				return true;

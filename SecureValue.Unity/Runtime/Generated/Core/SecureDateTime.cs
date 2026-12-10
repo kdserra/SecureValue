@@ -51,7 +51,7 @@ namespace SecureValue
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public bool TryDecrypt(out DateTime value)
 		{
-			if (_cell.TryUnprotect(out ulong w))
+			if (_cell.TryUnprotect(out ulong w) && (w & TicksMask) <= (ulong)DateTime.MaxValue.Ticks)
 			{
 				value = Unpack(w);
 				return true;
@@ -60,14 +60,16 @@ namespace SecureValue
 			return false;
 		}
 
+		private const ulong TicksMask = 0x3FFFFFFFFFFFFFFFUL;
+
 		private static DateTime Unpack(ulong word)
 		{
-			if ((word >> 62) == 3 && (word & 0x3FFFFFFFFFFFFFFFUL) <= (ulong)DateTime.MaxValue.Ticks)
+			if ((word >> 62) == 3 && (word & TicksMask) <= (ulong)DateTime.MaxValue.Ticks)
 			{
 				return MemoryMarshal.Cast<ulong, DateTime>(
 					MemoryMarshal.CreateReadOnlySpan(ref word, 1))[0];
 			}
-			return new DateTime(Bits.ToLong(word & 0x3FFFFFFFFFFFFFFFUL), (DateTimeKind)(word >> 62));
+			return new DateTime(Bits.ToLong(word & TicksMask), (DateTimeKind)(word >> 62));
 		}
 
 		/// <summary>True when never assigned.</summary>

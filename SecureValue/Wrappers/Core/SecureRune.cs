@@ -37,10 +37,9 @@ namespace SecureValue
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public bool TryDecrypt(out System.Text.Rune value)
 		{
-			if (_cell.TryUnprotect(out ulong plain))
+			if (_cell.TryUnprotect(out ulong plain) && plain <= int.MaxValue)
 			{
-				value = new System.Text.Rune((int)plain);
-				return true;
+				return System.Text.Rune.TryCreate((int)plain, out value);
 			}
 			value = default;
 			return false;

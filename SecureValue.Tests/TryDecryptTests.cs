@@ -26,6 +26,24 @@ namespace SecureValue.Tests
 		// ---------- success: one representative round-trip per type ----------
 
 		[Fact]
+		public void IncompatibleSavedValuesReturnFalseWithoutTamperNotification()
+		{
+			static void Check<T>(ISecureSerialization source, ISecureSerialization destination)
+			{
+				destination.LoadFromSerialized(source.SaveToSerialized());
+				Assert.False(((ISecureValue<T>)destination).TryDecrypt(out var value));
+				Assert.Equal(default, value);
+			}
+
+			Check<DateTime>(new SecureLong(long.MaxValue), default(SecureDateTime));
+			Check<DateOnly>(new SecureInt(-1), default(SecureDateOnly));
+			Check<TimeOnly>(new SecureLong(TimeSpan.TicksPerDay), default(SecureTimeOnly));
+			Check<System.Text.Rune>(new SecureInt(0xD800), default(SecureRune));
+			Check<decimal>(new SecureGuid(new Guid("ffffffff-ffff-ffff-ffff-ffffffffffff")), default(SecureDecimal));
+			Assert.False(TamperingNotifier.HasDetectedTampering);
+		}
+
+		[Fact]
 		public void DateTimeOffset_InvalidSavedFieldsReturnFalse()
 		{
 			ISecureSerialization guid = new SecureGuid(Guid.Empty);

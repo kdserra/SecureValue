@@ -43,7 +43,7 @@ namespace SecureValue
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public bool TryDecrypt(out TimeOnly value)
 		{
-			if (_cell.TryUnprotect(out ulong plain))
+			if (_cell.TryUnprotect(out ulong plain) && plain < (ulong)TimeSpan.TicksPerDay)
 			{
 				value = new TimeOnly(Bits.ToLong(plain));
 				return true;

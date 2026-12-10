@@ -77,7 +77,10 @@ namespace SecureValue
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public bool TryDecrypt(out decimal value)
 		{
-			if (_cell.TryUnprotect(out ulong lo, out ulong hi))
+			// The flags word permits only the sign bit and a scale from 0 through 28.
+			if (_cell.TryUnprotect(out ulong lo, out ulong hi)
+				&& ((uint)(hi >> 32) & 0x7F00FFFFU) == 0
+				&& (byte)(hi >> 48) <= 28)
 			{
 				value = new decimal(
 					unchecked((int)(uint)lo),

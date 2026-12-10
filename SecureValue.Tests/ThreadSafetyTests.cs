@@ -122,6 +122,30 @@ namespace SecureValue.Tests
 		}
 
 		[Fact]
+		public void Notifier_ConcurrentEquivalentHandlersKeepExactCount()
+		{
+			int fired = 0;
+			void OnTampering() => Interlocked.Increment(ref fired);
+			Action original = new Action(OnTampering);
+			Action equivalent = new Action(OnTampering);
+			TamperingNotifier.TamperingDetected += original;
+			try
+			{
+				Parallel.For(0, 2048, _ =>
+				{
+					TamperingNotifier.TamperingDetected += equivalent;
+					TamperingNotifier.TamperingDetected -= original;
+				});
+				TamperingNotifier.Raise();
+				Assert.Equal(1, fired);
+			}
+			finally
+			{
+				TamperingNotifier.TamperingDetected -= original;
+			}
+		}
+
+		[Fact]
 		public void Notifier_ConcurrentSubscribe_DoesNotThrow()
 		{
 			// The event must tolerate concurrent subscription; every
