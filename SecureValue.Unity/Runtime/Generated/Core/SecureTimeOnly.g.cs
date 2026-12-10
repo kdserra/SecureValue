@@ -107,13 +107,13 @@ namespace SecureValue
 		/// <summary>Parses input into its secured form (explicit SecureTimeOnly parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static SecureTimeOnly System.IParsable<SecureTimeOnly>.Parse(string s, IFormatProvider provider) =>
-			new SecureTimeOnly(TimeOnly.Parse(s, provider));
+			new SecureTimeOnly(PrimitiveParsing.Parse<TimeOnly>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureTimeOnly parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.IParsable<SecureTimeOnly>.TryParse(string s, IFormatProvider provider, out SecureTimeOnly result)
 		{
-			if (TimeOnly.TryParse(s, provider, System.Globalization.DateTimeStyles.None, out TimeOnly plain))
+			if (PrimitiveParsing.TryParse(s, provider, out TimeOnly plain))
 			{
 				result = new SecureTimeOnly(plain);
 				return true;
@@ -126,21 +126,14 @@ namespace SecureValue
 #if NET7_0_OR_GREATER
 		/// <summary>Parses input into its secured form (explicit SecureTimeOnly parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		static SecureTimeOnly System.ISpanParsable<SecureTimeOnly>.Parse(ReadOnlySpan<char> s, IFormatProvider provider)
-		{
-			if (TimeOnly.TryParse(s, provider, System.Globalization.DateTimeStyles.None, out TimeOnly plain))
-			{
-				return new SecureTimeOnly(plain);
-			}
-
-			throw new System.FormatException("Input was not in a correct format.");
-		}
+		static SecureTimeOnly System.ISpanParsable<SecureTimeOnly>.Parse(ReadOnlySpan<char> s, IFormatProvider provider) =>
+			new SecureTimeOnly(PrimitiveParsing.Parse<TimeOnly>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureTimeOnly parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.ISpanParsable<SecureTimeOnly>.TryParse(ReadOnlySpan<char> s, IFormatProvider provider, out SecureTimeOnly result)
 		{
-			if (TimeOnly.TryParse(s, provider, System.Globalization.DateTimeStyles.None, out TimeOnly plain))
+			if (PrimitiveParsing.TryParse(s, provider, out TimeOnly plain))
 			{
 				result = new SecureTimeOnly(plain);
 				return true;

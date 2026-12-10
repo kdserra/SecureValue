@@ -107,13 +107,13 @@ namespace SecureValue
 		/// <summary>Parses input into its secured form (explicit SecureDateOnly parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static SecureDateOnly System.IParsable<SecureDateOnly>.Parse(string s, IFormatProvider provider) =>
-			new SecureDateOnly(DateOnly.Parse(s, provider));
+			new SecureDateOnly(PrimitiveParsing.Parse<DateOnly>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureDateOnly parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.IParsable<SecureDateOnly>.TryParse(string s, IFormatProvider provider, out SecureDateOnly result)
 		{
-			if (DateOnly.TryParse(s, provider, System.Globalization.DateTimeStyles.None, out DateOnly plain))
+			if (PrimitiveParsing.TryParse(s, provider, out DateOnly plain))
 			{
 				result = new SecureDateOnly(plain);
 				return true;
@@ -126,21 +126,14 @@ namespace SecureValue
 #if NET7_0_OR_GREATER
 		/// <summary>Parses input into its secured form (explicit SecureDateOnly parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		static SecureDateOnly System.ISpanParsable<SecureDateOnly>.Parse(ReadOnlySpan<char> s, IFormatProvider provider)
-		{
-			if (DateOnly.TryParse(s, provider, System.Globalization.DateTimeStyles.None, out DateOnly plain))
-			{
-				return new SecureDateOnly(plain);
-			}
-
-			throw new System.FormatException("Input was not in a correct format.");
-		}
+		static SecureDateOnly System.ISpanParsable<SecureDateOnly>.Parse(ReadOnlySpan<char> s, IFormatProvider provider) =>
+			new SecureDateOnly(PrimitiveParsing.Parse<DateOnly>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureDateOnly parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.ISpanParsable<SecureDateOnly>.TryParse(ReadOnlySpan<char> s, IFormatProvider provider, out SecureDateOnly result)
 		{
-			if (DateOnly.TryParse(s, provider, System.Globalization.DateTimeStyles.None, out DateOnly plain))
+			if (PrimitiveParsing.TryParse(s, provider, out DateOnly plain))
 			{
 				result = new SecureDateOnly(plain);
 				return true;

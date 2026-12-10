@@ -205,6 +205,11 @@ public sealed class PlayerStats : MonoBehaviour
 }
 ```
 
+`SecureBounds` reads existing Unity saves and keeps their size-based format whenever
+it can represent the extents exactly. Saving a finite extent larger than half of
+`float.MaxValue` requires the extended format. Older package versions cannot read
+that record.
+
 ### 🔨 Manual integrations
 
 SecureValue also works in third-party engines without an official integration. Assign values to

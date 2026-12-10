@@ -156,13 +156,13 @@ namespace SecureValue
 		/// <summary>Parses input into its secured form (explicit SecureBool parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static SecureBool System.ISpanParsable<SecureBool>.Parse(ReadOnlySpan<char> s, IFormatProvider provider) =>
-			new SecureBool(bool.Parse(s.ToString()));
+			new SecureBool(bool.Parse(s));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureBool parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.ISpanParsable<SecureBool>.TryParse(ReadOnlySpan<char> s, IFormatProvider provider, out SecureBool result)
 		{
-			if (bool.TryParse(s.ToString(), out bool plain))
+			if (bool.TryParse(s, out bool plain))
 			{
 				result = new SecureBool(plain);
 				return true;

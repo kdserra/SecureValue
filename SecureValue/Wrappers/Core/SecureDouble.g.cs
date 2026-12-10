@@ -531,13 +531,13 @@ namespace SecureValue
 		/// <summary>Parses input into its secured form (explicit SecureDouble parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static SecureDouble System.IParsable<SecureDouble>.Parse(string s, IFormatProvider provider) =>
-			new SecureDouble(double.Parse(s, provider));
+			new SecureDouble(PrimitiveParsing.Parse<double>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureDouble parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.IParsable<SecureDouble>.TryParse(string s, IFormatProvider provider, out SecureDouble result)
 		{
-			if (double.TryParse(s, provider, out double plain))
+			if (PrimitiveParsing.TryParse(s, provider, out double plain))
 			{
 				result = new SecureDouble(plain);
 				return true;
@@ -550,21 +550,14 @@ namespace SecureValue
 #if NET7_0_OR_GREATER
 		/// <summary>Parses input into its secured form (explicit SecureDouble parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		static SecureDouble System.ISpanParsable<SecureDouble>.Parse(ReadOnlySpan<char> s, IFormatProvider provider)
-		{
-			if (double.TryParse(s, provider, out double plain))
-			{
-				return new SecureDouble(plain);
-			}
-
-			throw new System.FormatException("Input was not in a correct format.");
-		}
+		static SecureDouble System.ISpanParsable<SecureDouble>.Parse(ReadOnlySpan<char> s, IFormatProvider provider) =>
+			new SecureDouble(PrimitiveParsing.Parse<double>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureDouble parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.ISpanParsable<SecureDouble>.TryParse(ReadOnlySpan<char> s, IFormatProvider provider, out SecureDouble result)
 		{
-			if (double.TryParse(s, provider, out double plain))
+			if (PrimitiveParsing.TryParse(s, provider, out double plain))
 			{
 				result = new SecureDouble(plain);
 				return true;
@@ -577,21 +570,14 @@ namespace SecureValue
 #if NET8_0_OR_GREATER
 		/// <summary>Parses input into its secured form (explicit SecureDouble parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		static SecureDouble System.IUtf8SpanParsable<SecureDouble>.Parse(ReadOnlySpan<byte> s, IFormatProvider provider)
-		{
-			if (double.TryParse(s, provider, out double plain))
-			{
-				return new SecureDouble(plain);
-			}
-
-			throw new System.FormatException("Input was not in a correct format.");
-		}
+		static SecureDouble System.IUtf8SpanParsable<SecureDouble>.Parse(ReadOnlySpan<byte> s, IFormatProvider provider) =>
+			new SecureDouble(PrimitiveParsing.Parse<double>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureDouble parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.IUtf8SpanParsable<SecureDouble>.TryParse(ReadOnlySpan<byte> s, IFormatProvider provider, out SecureDouble result)
 		{
-			if (double.TryParse(s, provider, out double plain))
+			if (PrimitiveParsing.TryParse(s, provider, out double plain))
 			{
 				result = new SecureDouble(plain);
 				return true;

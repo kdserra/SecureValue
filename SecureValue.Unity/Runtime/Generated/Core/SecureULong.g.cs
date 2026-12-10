@@ -476,13 +476,13 @@ namespace SecureValue
 		/// <summary>Parses input into its secured form (explicit SecureULong parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static SecureULong System.IParsable<SecureULong>.Parse(string s, IFormatProvider provider) =>
-			new SecureULong(ulong.Parse(s, provider));
+			new SecureULong(PrimitiveParsing.Parse<ulong>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureULong parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.IParsable<SecureULong>.TryParse(string s, IFormatProvider provider, out SecureULong result)
 		{
-			if (ulong.TryParse(s, provider, out ulong plain))
+			if (PrimitiveParsing.TryParse(s, provider, out ulong plain))
 			{
 				result = new SecureULong(plain);
 				return true;
@@ -495,21 +495,14 @@ namespace SecureValue
 #if NET7_0_OR_GREATER
 		/// <summary>Parses input into its secured form (explicit SecureULong parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		static SecureULong System.ISpanParsable<SecureULong>.Parse(ReadOnlySpan<char> s, IFormatProvider provider)
-		{
-			if (ulong.TryParse(s, provider, out ulong plain))
-			{
-				return new SecureULong(plain);
-			}
-
-			throw new System.FormatException("Input was not in a correct format.");
-		}
+		static SecureULong System.ISpanParsable<SecureULong>.Parse(ReadOnlySpan<char> s, IFormatProvider provider) =>
+			new SecureULong(PrimitiveParsing.Parse<ulong>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureULong parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.ISpanParsable<SecureULong>.TryParse(ReadOnlySpan<char> s, IFormatProvider provider, out SecureULong result)
 		{
-			if (ulong.TryParse(s, provider, out ulong plain))
+			if (PrimitiveParsing.TryParse(s, provider, out ulong plain))
 			{
 				result = new SecureULong(plain);
 				return true;
@@ -522,21 +515,14 @@ namespace SecureValue
 #if NET8_0_OR_GREATER
 		/// <summary>Parses input into its secured form (explicit SecureULong parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		static SecureULong System.IUtf8SpanParsable<SecureULong>.Parse(ReadOnlySpan<byte> s, IFormatProvider provider)
-		{
-			if (ulong.TryParse(s, provider, out ulong plain))
-			{
-				return new SecureULong(plain);
-			}
-
-			throw new System.FormatException("Input was not in a correct format.");
-		}
+		static SecureULong System.IUtf8SpanParsable<SecureULong>.Parse(ReadOnlySpan<byte> s, IFormatProvider provider) =>
+			new SecureULong(PrimitiveParsing.Parse<ulong>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureULong parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.IUtf8SpanParsable<SecureULong>.TryParse(ReadOnlySpan<byte> s, IFormatProvider provider, out SecureULong result)
 		{
-			if (ulong.TryParse(s, provider, out ulong plain))
+			if (PrimitiveParsing.TryParse(s, provider, out ulong plain))
 			{
 				result = new SecureULong(plain);
 				return true;

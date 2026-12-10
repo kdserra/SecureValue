@@ -67,13 +67,13 @@ namespace SecureValue
 		/// <summary>Parses input into its secured form (explicit SecureGuid parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static SecureGuid System.IParsable<SecureGuid>.Parse(string s, IFormatProvider provider) =>
-			new SecureGuid(Guid.Parse(s, provider));
+			new SecureGuid(PrimitiveParsing.Parse<Guid>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureGuid parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.IParsable<SecureGuid>.TryParse(string s, IFormatProvider provider, out SecureGuid result)
 		{
-			if (Guid.TryParse(s, provider, out Guid plain))
+			if (PrimitiveParsing.TryParse(s, provider, out Guid plain))
 			{
 				result = new SecureGuid(plain);
 				return true;
@@ -86,21 +86,14 @@ namespace SecureValue
 #if NET7_0_OR_GREATER
 		/// <summary>Parses input into its secured form (explicit SecureGuid parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		static SecureGuid System.ISpanParsable<SecureGuid>.Parse(ReadOnlySpan<char> s, IFormatProvider provider)
-		{
-			if (Guid.TryParse(s, provider, out Guid plain))
-			{
-				return new SecureGuid(plain);
-			}
-
-			throw new System.FormatException("Input was not in a correct format.");
-		}
+		static SecureGuid System.ISpanParsable<SecureGuid>.Parse(ReadOnlySpan<char> s, IFormatProvider provider) =>
+			new SecureGuid(PrimitiveParsing.Parse<Guid>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureGuid parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.ISpanParsable<SecureGuid>.TryParse(ReadOnlySpan<char> s, IFormatProvider provider, out SecureGuid result)
 		{
-			if (Guid.TryParse(s, provider, out Guid plain))
+			if (PrimitiveParsing.TryParse(s, provider, out Guid plain))
 			{
 				result = new SecureGuid(plain);
 				return true;
@@ -114,13 +107,13 @@ namespace SecureValue
 		/// <summary>Parses input into its secured form (explicit SecureGuid parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static SecureGuid System.IUtf8SpanParsable<SecureGuid>.Parse(ReadOnlySpan<byte> s, IFormatProvider provider) =>
-			new SecureGuid(Guid.Parse(System.Text.Encoding.UTF8.GetString(s), provider));
+			new SecureGuid(PrimitiveParsing.Parse<Guid>(System.Text.Encoding.UTF8.GetString(s), provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureGuid parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.IUtf8SpanParsable<SecureGuid>.TryParse(ReadOnlySpan<byte> s, IFormatProvider provider, out SecureGuid result)
 		{
-			if (Guid.TryParse(System.Text.Encoding.UTF8.GetString(s), provider, out Guid plain))
+			if (PrimitiveParsing.TryParse(System.Text.Encoding.UTF8.GetString(s), provider, out Guid plain))
 			{
 				result = new SecureGuid(plain);
 				return true;

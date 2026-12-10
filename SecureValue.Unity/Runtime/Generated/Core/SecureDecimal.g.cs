@@ -536,13 +536,13 @@ namespace SecureValue
 		/// <summary>Parses input into its secured form (explicit SecureDecimal parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static SecureDecimal System.IParsable<SecureDecimal>.Parse(string s, IFormatProvider provider) =>
-			new SecureDecimal(decimal.Parse(s, provider));
+			new SecureDecimal(PrimitiveParsing.Parse<decimal>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureDecimal parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.IParsable<SecureDecimal>.TryParse(string s, IFormatProvider provider, out SecureDecimal result)
 		{
-			if (decimal.TryParse(s, provider, out decimal plain))
+			if (PrimitiveParsing.TryParse(s, provider, out decimal plain))
 			{
 				result = new SecureDecimal(plain);
 				return true;
@@ -555,21 +555,14 @@ namespace SecureValue
 #if NET7_0_OR_GREATER
 		/// <summary>Parses input into its secured form (explicit SecureDecimal parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		static SecureDecimal System.ISpanParsable<SecureDecimal>.Parse(ReadOnlySpan<char> s, IFormatProvider provider)
-		{
-			if (decimal.TryParse(s, provider, out decimal plain))
-			{
-				return new SecureDecimal(plain);
-			}
-
-			throw new System.FormatException("Input was not in a correct format.");
-		}
+		static SecureDecimal System.ISpanParsable<SecureDecimal>.Parse(ReadOnlySpan<char> s, IFormatProvider provider) =>
+			new SecureDecimal(PrimitiveParsing.Parse<decimal>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureDecimal parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.ISpanParsable<SecureDecimal>.TryParse(ReadOnlySpan<char> s, IFormatProvider provider, out SecureDecimal result)
 		{
-			if (decimal.TryParse(s, provider, out decimal plain))
+			if (PrimitiveParsing.TryParse(s, provider, out decimal plain))
 			{
 				result = new SecureDecimal(plain);
 				return true;
@@ -582,21 +575,14 @@ namespace SecureValue
 #if NET8_0_OR_GREATER
 		/// <summary>Parses input into its secured form (explicit SecureDecimal parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		static SecureDecimal System.IUtf8SpanParsable<SecureDecimal>.Parse(ReadOnlySpan<byte> s, IFormatProvider provider)
-		{
-			if (decimal.TryParse(s, provider, out decimal plain))
-			{
-				return new SecureDecimal(plain);
-			}
-
-			throw new System.FormatException("Input was not in a correct format.");
-		}
+		static SecureDecimal System.IUtf8SpanParsable<SecureDecimal>.Parse(ReadOnlySpan<byte> s, IFormatProvider provider) =>
+			new SecureDecimal(PrimitiveParsing.Parse<decimal>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureDecimal parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.IUtf8SpanParsable<SecureDecimal>.TryParse(ReadOnlySpan<byte> s, IFormatProvider provider, out SecureDecimal result)
 		{
-			if (decimal.TryParse(s, provider, out decimal plain))
+			if (PrimitiveParsing.TryParse(s, provider, out decimal plain))
 			{
 				result = new SecureDecimal(plain);
 				return true;

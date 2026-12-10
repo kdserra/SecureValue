@@ -601,13 +601,13 @@ namespace SecureValue
 		/// <summary>Parses input into its secured form (explicit SecureLong parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static SecureLong System.IParsable<SecureLong>.Parse(string s, IFormatProvider provider) =>
-			new SecureLong(long.Parse(s, provider));
+			new SecureLong(PrimitiveParsing.Parse<long>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureLong parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.IParsable<SecureLong>.TryParse(string s, IFormatProvider provider, out SecureLong result)
 		{
-			if (long.TryParse(s, provider, out long plain))
+			if (PrimitiveParsing.TryParse(s, provider, out long plain))
 			{
 				result = new SecureLong(plain);
 				return true;
@@ -620,21 +620,14 @@ namespace SecureValue
 #if NET7_0_OR_GREATER
 		/// <summary>Parses input into its secured form (explicit SecureLong parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		static SecureLong System.ISpanParsable<SecureLong>.Parse(ReadOnlySpan<char> s, IFormatProvider provider)
-		{
-			if (long.TryParse(s, provider, out long plain))
-			{
-				return new SecureLong(plain);
-			}
-
-			throw new System.FormatException("Input was not in a correct format.");
-		}
+		static SecureLong System.ISpanParsable<SecureLong>.Parse(ReadOnlySpan<char> s, IFormatProvider provider) =>
+			new SecureLong(PrimitiveParsing.Parse<long>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureLong parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.ISpanParsable<SecureLong>.TryParse(ReadOnlySpan<char> s, IFormatProvider provider, out SecureLong result)
 		{
-			if (long.TryParse(s, provider, out long plain))
+			if (PrimitiveParsing.TryParse(s, provider, out long plain))
 			{
 				result = new SecureLong(plain);
 				return true;
@@ -647,21 +640,14 @@ namespace SecureValue
 #if NET8_0_OR_GREATER
 		/// <summary>Parses input into its secured form (explicit SecureLong parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		static SecureLong System.IUtf8SpanParsable<SecureLong>.Parse(ReadOnlySpan<byte> s, IFormatProvider provider)
-		{
-			if (long.TryParse(s, provider, out long plain))
-			{
-				return new SecureLong(plain);
-			}
-
-			throw new System.FormatException("Input was not in a correct format.");
-		}
+		static SecureLong System.IUtf8SpanParsable<SecureLong>.Parse(ReadOnlySpan<byte> s, IFormatProvider provider) =>
+			new SecureLong(PrimitiveParsing.Parse<long>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureLong parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.IUtf8SpanParsable<SecureLong>.TryParse(ReadOnlySpan<byte> s, IFormatProvider provider, out SecureLong result)
 		{
-			if (long.TryParse(s, provider, out long plain))
+			if (PrimitiveParsing.TryParse(s, provider, out long plain))
 			{
 				result = new SecureLong(plain);
 				return true;

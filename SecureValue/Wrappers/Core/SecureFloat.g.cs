@@ -531,13 +531,13 @@ namespace SecureValue
 		/// <summary>Parses input into its secured form (explicit SecureFloat parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static SecureFloat System.IParsable<SecureFloat>.Parse(string s, IFormatProvider provider) =>
-			new SecureFloat(float.Parse(s, provider));
+			new SecureFloat(PrimitiveParsing.Parse<float>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureFloat parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.IParsable<SecureFloat>.TryParse(string s, IFormatProvider provider, out SecureFloat result)
 		{
-			if (float.TryParse(s, provider, out float plain))
+			if (PrimitiveParsing.TryParse(s, provider, out float plain))
 			{
 				result = new SecureFloat(plain);
 				return true;
@@ -550,21 +550,14 @@ namespace SecureValue
 #if NET7_0_OR_GREATER
 		/// <summary>Parses input into its secured form (explicit SecureFloat parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		static SecureFloat System.ISpanParsable<SecureFloat>.Parse(ReadOnlySpan<char> s, IFormatProvider provider)
-		{
-			if (float.TryParse(s, provider, out float plain))
-			{
-				return new SecureFloat(plain);
-			}
-
-			throw new System.FormatException("Input was not in a correct format.");
-		}
+		static SecureFloat System.ISpanParsable<SecureFloat>.Parse(ReadOnlySpan<char> s, IFormatProvider provider) =>
+			new SecureFloat(PrimitiveParsing.Parse<float>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureFloat parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.ISpanParsable<SecureFloat>.TryParse(ReadOnlySpan<char> s, IFormatProvider provider, out SecureFloat result)
 		{
-			if (float.TryParse(s, provider, out float plain))
+			if (PrimitiveParsing.TryParse(s, provider, out float plain))
 			{
 				result = new SecureFloat(plain);
 				return true;
@@ -577,21 +570,14 @@ namespace SecureValue
 #if NET8_0_OR_GREATER
 		/// <summary>Parses input into its secured form (explicit SecureFloat parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		static SecureFloat System.IUtf8SpanParsable<SecureFloat>.Parse(ReadOnlySpan<byte> s, IFormatProvider provider)
-		{
-			if (float.TryParse(s, provider, out float plain))
-			{
-				return new SecureFloat(plain);
-			}
-
-			throw new System.FormatException("Input was not in a correct format.");
-		}
+		static SecureFloat System.IUtf8SpanParsable<SecureFloat>.Parse(ReadOnlySpan<byte> s, IFormatProvider provider) =>
+			new SecureFloat(PrimitiveParsing.Parse<float>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureFloat parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.IUtf8SpanParsable<SecureFloat>.TryParse(ReadOnlySpan<byte> s, IFormatProvider provider, out SecureFloat result)
 		{
-			if (float.TryParse(s, provider, out float plain))
+			if (PrimitiveParsing.TryParse(s, provider, out float plain))
 			{
 				result = new SecureFloat(plain);
 				return true;

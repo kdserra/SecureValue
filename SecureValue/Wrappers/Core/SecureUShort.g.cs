@@ -601,13 +601,13 @@ namespace SecureValue
 		/// <summary>Parses input into its secured form (explicit SecureUShort parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static SecureUShort System.IParsable<SecureUShort>.Parse(string s, IFormatProvider provider) =>
-			new SecureUShort(ushort.Parse(s, provider));
+			new SecureUShort(PrimitiveParsing.Parse<ushort>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureUShort parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.IParsable<SecureUShort>.TryParse(string s, IFormatProvider provider, out SecureUShort result)
 		{
-			if (ushort.TryParse(s, provider, out ushort plain))
+			if (PrimitiveParsing.TryParse(s, provider, out ushort plain))
 			{
 				result = new SecureUShort(plain);
 				return true;
@@ -620,21 +620,14 @@ namespace SecureValue
 #if NET7_0_OR_GREATER
 		/// <summary>Parses input into its secured form (explicit SecureUShort parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		static SecureUShort System.ISpanParsable<SecureUShort>.Parse(ReadOnlySpan<char> s, IFormatProvider provider)
-		{
-			if (ushort.TryParse(s, provider, out ushort plain))
-			{
-				return new SecureUShort(plain);
-			}
-
-			throw new System.FormatException("Input was not in a correct format.");
-		}
+		static SecureUShort System.ISpanParsable<SecureUShort>.Parse(ReadOnlySpan<char> s, IFormatProvider provider) =>
+			new SecureUShort(PrimitiveParsing.Parse<ushort>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureUShort parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.ISpanParsable<SecureUShort>.TryParse(ReadOnlySpan<char> s, IFormatProvider provider, out SecureUShort result)
 		{
-			if (ushort.TryParse(s, provider, out ushort plain))
+			if (PrimitiveParsing.TryParse(s, provider, out ushort plain))
 			{
 				result = new SecureUShort(plain);
 				return true;
@@ -647,21 +640,14 @@ namespace SecureValue
 #if NET8_0_OR_GREATER
 		/// <summary>Parses input into its secured form (explicit SecureUShort parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		static SecureUShort System.IUtf8SpanParsable<SecureUShort>.Parse(ReadOnlySpan<byte> s, IFormatProvider provider)
-		{
-			if (ushort.TryParse(s, provider, out ushort plain))
-			{
-				return new SecureUShort(plain);
-			}
-
-			throw new System.FormatException("Input was not in a correct format.");
-		}
+		static SecureUShort System.IUtf8SpanParsable<SecureUShort>.Parse(ReadOnlySpan<byte> s, IFormatProvider provider) =>
+			new SecureUShort(PrimitiveParsing.Parse<ushort>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureUShort parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.IUtf8SpanParsable<SecureUShort>.TryParse(ReadOnlySpan<byte> s, IFormatProvider provider, out SecureUShort result)
 		{
-			if (ushort.TryParse(s, provider, out ushort plain))
+			if (PrimitiveParsing.TryParse(s, provider, out ushort plain))
 			{
 				result = new SecureUShort(plain);
 				return true;

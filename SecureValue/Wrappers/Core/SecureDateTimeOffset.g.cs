@@ -121,13 +121,13 @@ namespace SecureValue
 		/// <summary>Parses input into its secured form (explicit SecureDateTimeOffset parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static SecureDateTimeOffset System.IParsable<SecureDateTimeOffset>.Parse(string s, IFormatProvider provider) =>
-			new SecureDateTimeOffset(DateTimeOffset.Parse(s, provider));
+			new SecureDateTimeOffset(PrimitiveParsing.Parse<DateTimeOffset>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureDateTimeOffset parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.IParsable<SecureDateTimeOffset>.TryParse(string s, IFormatProvider provider, out SecureDateTimeOffset result)
 		{
-			if (DateTimeOffset.TryParse(s, provider, System.Globalization.DateTimeStyles.None, out DateTimeOffset plain))
+			if (PrimitiveParsing.TryParse(s, provider, out DateTimeOffset plain))
 			{
 				result = new SecureDateTimeOffset(plain);
 				return true;
@@ -140,21 +140,14 @@ namespace SecureValue
 #if NET7_0_OR_GREATER
 		/// <summary>Parses input into its secured form (explicit SecureDateTimeOffset parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		static SecureDateTimeOffset System.ISpanParsable<SecureDateTimeOffset>.Parse(ReadOnlySpan<char> s, IFormatProvider provider)
-		{
-			if (DateTimeOffset.TryParse(s, provider, System.Globalization.DateTimeStyles.None, out DateTimeOffset plain))
-			{
-				return new SecureDateTimeOffset(plain);
-			}
-
-			throw new System.FormatException("Input was not in a correct format.");
-		}
+		static SecureDateTimeOffset System.ISpanParsable<SecureDateTimeOffset>.Parse(ReadOnlySpan<char> s, IFormatProvider provider) =>
+			new SecureDateTimeOffset(PrimitiveParsing.Parse<DateTimeOffset>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureDateTimeOffset parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.ISpanParsable<SecureDateTimeOffset>.TryParse(ReadOnlySpan<char> s, IFormatProvider provider, out SecureDateTimeOffset result)
 		{
-			if (DateTimeOffset.TryParse(s, provider, System.Globalization.DateTimeStyles.None, out DateTimeOffset plain))
+			if (PrimitiveParsing.TryParse(s, provider, out DateTimeOffset plain))
 			{
 				result = new SecureDateTimeOffset(plain);
 				return true;

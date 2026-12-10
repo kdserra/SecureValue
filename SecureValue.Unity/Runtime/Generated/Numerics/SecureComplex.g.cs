@@ -143,13 +143,13 @@ namespace SecureValue.Numerics
 		/// <summary>Parses input into its secured form (explicit SecureComplex parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static SecureComplex System.IParsable<SecureComplex>.Parse(string s, IFormatProvider provider) =>
-			new SecureComplex(System.Numerics.Complex.Parse(s, provider));
+			new SecureComplex(PrimitiveParsing.Parse<Complex>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureComplex parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.IParsable<SecureComplex>.TryParse(string s, IFormatProvider provider, out SecureComplex result)
 		{
-			if (System.Numerics.Complex.TryParse(s, provider, out System.Numerics.Complex plain))
+			if (PrimitiveParsing.TryParse(s, provider, out Complex plain))
 			{
 				result = new SecureComplex(plain);
 				return true;
@@ -162,21 +162,14 @@ namespace SecureValue.Numerics
 #if NET7_0_OR_GREATER
 		/// <summary>Parses input into its secured form (explicit SecureComplex parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		static SecureComplex System.ISpanParsable<SecureComplex>.Parse(ReadOnlySpan<char> s, IFormatProvider provider)
-		{
-			if (System.Numerics.Complex.TryParse(s, provider, out System.Numerics.Complex plain))
-			{
-				return new SecureComplex(plain);
-			}
-
-			throw new System.FormatException("Input was not in a correct format.");
-		}
+		static SecureComplex System.ISpanParsable<SecureComplex>.Parse(ReadOnlySpan<char> s, IFormatProvider provider) =>
+			new SecureComplex(PrimitiveParsing.Parse<Complex>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureComplex parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.ISpanParsable<SecureComplex>.TryParse(ReadOnlySpan<char> s, IFormatProvider provider, out SecureComplex result)
 		{
-			if (System.Numerics.Complex.TryParse(s, provider, out System.Numerics.Complex plain))
+			if (PrimitiveParsing.TryParse(s, provider, out Complex plain))
 			{
 				result = new SecureComplex(plain);
 				return true;
@@ -190,13 +183,13 @@ namespace SecureValue.Numerics
 		/// <summary>Parses input into its secured form (explicit SecureComplex parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static SecureComplex System.IUtf8SpanParsable<SecureComplex>.Parse(ReadOnlySpan<byte> s, IFormatProvider provider) =>
-			new SecureComplex(System.Numerics.Complex.Parse(System.Text.Encoding.UTF8.GetString(s), provider));
+			new SecureComplex(PrimitiveParsing.Parse<Complex>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureComplex parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.IUtf8SpanParsable<SecureComplex>.TryParse(ReadOnlySpan<byte> s, IFormatProvider provider, out SecureComplex result)
 		{
-			if (System.Numerics.Complex.TryParse(System.Text.Encoding.UTF8.GetString(s), provider, out System.Numerics.Complex plain))
+			if (PrimitiveParsing.TryParse(s, provider, out Complex plain))
 			{
 				result = new SecureComplex(plain);
 				return true;

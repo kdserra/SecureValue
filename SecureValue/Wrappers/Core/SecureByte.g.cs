@@ -601,13 +601,13 @@ namespace SecureValue
 		/// <summary>Parses input into its secured form (explicit SecureByte parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static SecureByte System.IParsable<SecureByte>.Parse(string s, IFormatProvider provider) =>
-			new SecureByte(byte.Parse(s, provider));
+			new SecureByte(PrimitiveParsing.Parse<byte>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureByte parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.IParsable<SecureByte>.TryParse(string s, IFormatProvider provider, out SecureByte result)
 		{
-			if (byte.TryParse(s, provider, out byte plain))
+			if (PrimitiveParsing.TryParse(s, provider, out byte plain))
 			{
 				result = new SecureByte(plain);
 				return true;
@@ -620,21 +620,14 @@ namespace SecureValue
 #if NET7_0_OR_GREATER
 		/// <summary>Parses input into its secured form (explicit SecureByte parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		static SecureByte System.ISpanParsable<SecureByte>.Parse(ReadOnlySpan<char> s, IFormatProvider provider)
-		{
-			if (byte.TryParse(s, provider, out byte plain))
-			{
-				return new SecureByte(plain);
-			}
-
-			throw new System.FormatException("Input was not in a correct format.");
-		}
+		static SecureByte System.ISpanParsable<SecureByte>.Parse(ReadOnlySpan<char> s, IFormatProvider provider) =>
+			new SecureByte(PrimitiveParsing.Parse<byte>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureByte parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.ISpanParsable<SecureByte>.TryParse(ReadOnlySpan<char> s, IFormatProvider provider, out SecureByte result)
 		{
-			if (byte.TryParse(s, provider, out byte plain))
+			if (PrimitiveParsing.TryParse(s, provider, out byte plain))
 			{
 				result = new SecureByte(plain);
 				return true;
@@ -647,21 +640,14 @@ namespace SecureValue
 #if NET8_0_OR_GREATER
 		/// <summary>Parses input into its secured form (explicit SecureByte parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		static SecureByte System.IUtf8SpanParsable<SecureByte>.Parse(ReadOnlySpan<byte> s, IFormatProvider provider)
-		{
-			if (byte.TryParse(s, provider, out byte plain))
-			{
-				return new SecureByte(plain);
-			}
-
-			throw new System.FormatException("Input was not in a correct format.");
-		}
+		static SecureByte System.IUtf8SpanParsable<SecureByte>.Parse(ReadOnlySpan<byte> s, IFormatProvider provider) =>
+			new SecureByte(PrimitiveParsing.Parse<byte>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureByte parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.IUtf8SpanParsable<SecureByte>.TryParse(ReadOnlySpan<byte> s, IFormatProvider provider, out SecureByte result)
 		{
-			if (byte.TryParse(s, provider, out byte plain))
+			if (PrimitiveParsing.TryParse(s, provider, out byte plain))
 			{
 				result = new SecureByte(plain);
 				return true;

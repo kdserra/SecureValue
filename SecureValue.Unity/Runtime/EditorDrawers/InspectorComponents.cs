@@ -18,6 +18,21 @@ namespace SecureValue.Unity
 		);
 		internal abstract T Replace(T value, int component, double number);
 
+		internal void DrawSingle(Rect rect, GUIContent label, T value, Action<T> write)
+		{
+			Draw(
+				rect,
+				label,
+				new[] { value },
+				false,
+				(index, number) =>
+				{
+					value = Replace(value, index, number);
+					write(value);
+				}
+			);
+		}
+
 		internal static InspectorComponents<T> Floats(
 			string names,
 			int columns,

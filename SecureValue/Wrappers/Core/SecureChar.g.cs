@@ -480,13 +480,13 @@ namespace SecureValue
 		/// <summary>Parses input into its secured form (explicit SecureChar parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static SecureChar System.IParsable<SecureChar>.Parse(string s, IFormatProvider provider) =>
-			new SecureChar(char.Parse(s));
+			new SecureChar(PrimitiveParsing.Parse<char>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureChar parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.IParsable<SecureChar>.TryParse(string s, IFormatProvider provider, out SecureChar result)
 		{
-			if (char.TryParse(s, out char plain))
+			if (PrimitiveParsing.TryParse(s, provider, out char plain))
 			{
 				result = new SecureChar(plain);
 				return true;
@@ -500,13 +500,13 @@ namespace SecureValue
 		/// <summary>Parses input into its secured form (explicit SecureChar parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static SecureChar System.ISpanParsable<SecureChar>.Parse(ReadOnlySpan<char> s, IFormatProvider provider) =>
-			new SecureChar(char.Parse(s.ToString()));
+			new SecureChar(PrimitiveParsing.Parse<char>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureChar parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.ISpanParsable<SecureChar>.TryParse(ReadOnlySpan<char> s, IFormatProvider provider, out SecureChar result)
 		{
-			if (char.TryParse(s.ToString(), out char plain))
+			if (PrimitiveParsing.TryParse(s, provider, out char plain))
 			{
 				result = new SecureChar(plain);
 				return true;
@@ -520,13 +520,13 @@ namespace SecureValue
 		/// <summary>Parses input into its secured form (explicit SecureChar parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static SecureChar System.IUtf8SpanParsable<SecureChar>.Parse(ReadOnlySpan<byte> s, IFormatProvider provider) =>
-			new SecureChar(char.Parse(System.Text.Encoding.UTF8.GetString(s)));
+			new SecureChar(PrimitiveParsing.Parse<char>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureChar parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.IUtf8SpanParsable<SecureChar>.TryParse(ReadOnlySpan<byte> s, IFormatProvider provider, out SecureChar result)
 		{
-			if (char.TryParse(System.Text.Encoding.UTF8.GetString(s), out char plain))
+			if (PrimitiveParsing.TryParse(s, provider, out char plain))
 			{
 				result = new SecureChar(plain);
 				return true;

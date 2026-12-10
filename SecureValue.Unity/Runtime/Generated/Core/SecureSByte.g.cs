@@ -606,13 +606,13 @@ namespace SecureValue
 		/// <summary>Parses input into its secured form (explicit SecureSByte parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static SecureSByte System.IParsable<SecureSByte>.Parse(string s, IFormatProvider provider) =>
-			new SecureSByte(sbyte.Parse(s, provider));
+			new SecureSByte(PrimitiveParsing.Parse<sbyte>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureSByte parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.IParsable<SecureSByte>.TryParse(string s, IFormatProvider provider, out SecureSByte result)
 		{
-			if (sbyte.TryParse(s, provider, out sbyte plain))
+			if (PrimitiveParsing.TryParse(s, provider, out sbyte plain))
 			{
 				result = new SecureSByte(plain);
 				return true;
@@ -625,21 +625,14 @@ namespace SecureValue
 #if NET7_0_OR_GREATER
 		/// <summary>Parses input into its secured form (explicit SecureSByte parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		static SecureSByte System.ISpanParsable<SecureSByte>.Parse(ReadOnlySpan<char> s, IFormatProvider provider)
-		{
-			if (sbyte.TryParse(s, provider, out sbyte plain))
-			{
-				return new SecureSByte(plain);
-			}
-
-			throw new System.FormatException("Input was not in a correct format.");
-		}
+		static SecureSByte System.ISpanParsable<SecureSByte>.Parse(ReadOnlySpan<char> s, IFormatProvider provider) =>
+			new SecureSByte(PrimitiveParsing.Parse<sbyte>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureSByte parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.ISpanParsable<SecureSByte>.TryParse(ReadOnlySpan<char> s, IFormatProvider provider, out SecureSByte result)
 		{
-			if (sbyte.TryParse(s, provider, out sbyte plain))
+			if (PrimitiveParsing.TryParse(s, provider, out sbyte plain))
 			{
 				result = new SecureSByte(plain);
 				return true;
@@ -652,21 +645,14 @@ namespace SecureValue
 #if NET8_0_OR_GREATER
 		/// <summary>Parses input into its secured form (explicit SecureSByte parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		static SecureSByte System.IUtf8SpanParsable<SecureSByte>.Parse(ReadOnlySpan<byte> s, IFormatProvider provider)
-		{
-			if (sbyte.TryParse(s, provider, out sbyte plain))
-			{
-				return new SecureSByte(plain);
-			}
-
-			throw new System.FormatException("Input was not in a correct format.");
-		}
+		static SecureSByte System.IUtf8SpanParsable<SecureSByte>.Parse(ReadOnlySpan<byte> s, IFormatProvider provider) =>
+			new SecureSByte(PrimitiveParsing.Parse<sbyte>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureSByte parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.IUtf8SpanParsable<SecureSByte>.TryParse(ReadOnlySpan<byte> s, IFormatProvider provider, out SecureSByte result)
 		{
-			if (sbyte.TryParse(s, provider, out sbyte plain))
+			if (PrimitiveParsing.TryParse(s, provider, out sbyte plain))
 			{
 				result = new SecureSByte(plain);
 				return true;

@@ -15,18 +15,26 @@ namespace SecureValue.Unity
 	{
 		private Cell128 _cellA;
 		private Cell _cellB;
+		private const int SizeKeyOffset = Cell128.WordCount + Cell.WordCount;
+		private const int ExtentsKeyOffset = 3 * Cell.WordCount;
 
 		/// <summary>Secures a Bounds value.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public SecureBounds(Bounds value)
+			: this(value.center, value.extents) { }
+
+		private SecureBounds(Vector3 center, Vector3 dimensions)
 		{
 			_serialized = default;
 			_cellA = default;
 			_cellB = default;
-			Vector3 c = value.center;
-			Vector3 s = value.size;
-			_cellA.Protect(W(c.x, c.y), W(c.z, s.x));
-			_cellB.Protect(W(s.y, s.z));
+			ProtectDimensions(center, dimensions);
+		}
+
+		private void ProtectDimensions(Vector3 center, Vector3 dimensions)
+		{
+			_cellA.Protect(W(center.x, center.y), W(center.z, dimensions.x));
+			_cellB.Protect(W(dimensions.y, dimensions.z));
 		}
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -42,10 +50,7 @@ namespace SecureValue.Unity
 			{
 				(ulong lo, ulong hi) = _cellA.Unprotect();
 				ulong rest = _cellB.Unprotect();
-				return new Bounds(
-					new Vector3(F(lo), F(lo >> 32), F(hi)),
-					new Vector3(F(hi >> 32), F(rest), F(rest >> 32))
-				);
+				return FromExtents(lo, hi, rest);
 			}
 		}
 
@@ -57,10 +62,7 @@ namespace SecureValue.Unity
 			bool okB = _cellB.TryUnprotect(out ulong rest);
 			if (okA && okB)
 			{
-				value = new Bounds(
-					new Vector3(F(lo), F(lo >> 32), F(hi)),
-					new Vector3(F(hi >> 32), F(rest), F(rest >> 32))
-				);
+				value = FromExtents(lo, hi, rest);
 				return true;
 			}
 			value = default;
@@ -69,6 +71,16 @@ namespace SecureValue.Unity
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		private static float F(ulong w) => BitConverter.Int32BitsToSingle(unchecked((int)(uint)w));
+
+		private static bool SameBits(float a, float b) =>
+			BitConverter.SingleToInt32Bits(a) == BitConverter.SingleToInt32Bits(b);
+
+		private static Bounds FromExtents(ulong lo, ulong hi, ulong rest) =>
+			new Bounds
+			{
+				center = new Vector3(F(lo), F(lo >> 32), F(hi)),
+				extents = new Vector3(F(hi >> 32), F(rest), F(rest >> 32)),
+			};
 
 		/// <summary>True when never assigned.</summary>
 		public bool IsUnset
@@ -99,27 +111,71 @@ namespace SecureValue.Unity
 			{
 				return Array.Empty<uint>();
 			}
-			Span<ulong> words = stackalloc ulong[18];
+			Bounds bounds = Decrypted;
+			Vector3 size = bounds.size;
+			Vector3 halfSize = size * 0.5f;
+			Vector3 extents = bounds.extents;
 			KeySet saveKey = Vault.NewStorageKey();
-			_cellA.CopyStorageWords(words, saveKey);
-			_cellB.CopyStorageWords(words.Slice(8), saveKey);
-			saveKey.CopyTo(words.Slice(14));
-			return SerializationFormat.Pack(words);
+			if (
+				SameBits(halfSize.x, extents.x)
+				&& SameBits(halfSize.y, extents.y)
+				&& SameBits(halfSize.z, extents.z)
+			)
+			{
+				// Keep the released size-based format whenever it represents every extent.
+				var legacy = new SecureBounds(bounds.center, size);
+				Span<ulong> words = stackalloc ulong[SizeKeyOffset + KeySet.WordCount];
+				legacy._cellA.CopyStorageWords(words, saveKey);
+				legacy._cellB.CopyStorageWords(words.Slice(Cell128.WordCount), saveKey);
+				saveKey.CopyTo(words.Slice(SizeKeyOffset));
+				return SerializationFormat.Pack(words);
+			}
+
+			// Three authenticated (center, extent) pairs have a distinct payload length.
+			Span<ulong> axes = stackalloc ulong[ExtentsKeyOffset + KeySet.WordCount];
+			for (int i = 0; i < 3; i++)
+			{
+				Cell axis = default;
+				axis.Protect(W(bounds.center[i], extents[i]));
+				axis.CopyStorageWords(axes.Slice(i * Cell.WordCount), saveKey);
+			}
+			saveKey.CopyTo(axes.Slice(ExtentsKeyOffset));
+			return SerializationFormat.Pack(axes);
 		}
 
 		void ISecureSerialization.LoadFromSerialized(uint[]? packed) => LoadFromSerialized(packed);
 
 		private void LoadFromSerialized(uint[]? packed)
 		{
-			Span<ulong> words = stackalloc ulong[18];
+			Span<ulong> axes = stackalloc ulong[ExtentsKeyOffset + KeySet.WordCount];
+			if (SerializationFormat.TryUnpack(packed, axes))
+			{
+				KeySet key = KeySet.FromWords(axes.Slice(ExtentsKeyOffset));
+				Vector3 center = default;
+				Vector3 extents = default;
+				for (int i = 0; i < 3; i++)
+				{
+					Cell axis = default;
+					axis.RestoreStorageWords(axes.Slice(i * Cell.WordCount), key);
+					ulong pair = axis.Unprotect();
+					center[i] = F(pair);
+					extents[i] = F(pair >> 32);
+				}
+				ProtectDimensions(center, extents);
+				return;
+			}
+			Span<ulong> words = stackalloc ulong[SizeKeyOffset + KeySet.WordCount];
 			if (!SerializationFormat.TryUnpack(packed, words))
 			{
 				this = default;
 				return;
 			}
-			KeySet saveKey = KeySet.FromWords(words.Slice(14));
-			_cellA.RestoreStorageWords(words, saveKey);
-			_cellB.RestoreStorageWords(words.Slice(8), saveKey);
+			KeySet saveKey = KeySet.FromWords(words.Slice(SizeKeyOffset));
+			SecureBounds legacy = default;
+			legacy._cellA.RestoreStorageWords(words, saveKey);
+			legacy._cellB.RestoreStorageWords(words.Slice(Cell128.WordCount), saveKey);
+			Bounds fields = legacy.Decrypted;
+			ProtectDimensions(fields.center, fields.extents * 0.5f);
 		}
 
 		/// <summary>Converts a plain Bounds value into its secured form.</summary>

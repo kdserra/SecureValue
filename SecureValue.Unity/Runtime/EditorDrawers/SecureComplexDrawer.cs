@@ -13,7 +13,8 @@ namespace SecureValue.Unity
 	[CustomPropertyDrawer(typeof(SecureComplex))]
 	internal class SecureComplexDrawer : SecureValueDrawer<SecureComplex, Complex>
 	{
-		protected override InspectorComponents<System.Numerics.Complex> Components => ComponentLayouts.Complex;
+		protected override InspectorComponents<System.Numerics.Complex> Components =>
+			ComponentLayouts.Complex;
 
 		protected override Complex Get(SecureComplex wrapper) => wrapper;
 
@@ -26,16 +27,7 @@ namespace SecureValue.Unity
 			Action<Complex> write
 		)
 		{
-			UnityEngine.Vector2 fields = new UnityEngine.Vector2(
-				(float)value.Real,
-				(float)value.Imaginary
-			);
-			EditorGUI.BeginChangeCheck();
-			UnityEngine.Vector2 next = EditorGUI.Vector2Field(position, label, fields);
-			if (EditorGUI.EndChangeCheck())
-			{
-				write(new Complex(next.x, next.y));
-			}
+			Components.DrawSingle(position, label, value, write);
 		}
 	}
 }

@@ -853,13 +853,13 @@ namespace SecureValue.Numerics
 		/// <summary>Parses input into its secured form (explicit SecureBigInteger parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static SecureBigInteger System.IParsable<SecureBigInteger>.Parse(string s, IFormatProvider provider) =>
-			new SecureBigInteger(BigInteger.Parse(s, provider));
+			new SecureBigInteger(PrimitiveParsing.Parse<BigInteger>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureBigInteger parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.IParsable<SecureBigInteger>.TryParse(string s, IFormatProvider provider, out SecureBigInteger result)
 		{
-			if (BigInteger.TryParse(s, System.Globalization.NumberStyles.Integer, provider, out BigInteger plain))
+			if (PrimitiveParsing.TryParse(s, provider, out BigInteger plain))
 			{
 				result = new SecureBigInteger(plain);
 				return true;
@@ -872,21 +872,14 @@ namespace SecureValue.Numerics
 #if NET7_0_OR_GREATER
 		/// <summary>Parses input into its secured form (explicit SecureBigInteger parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		static SecureBigInteger System.ISpanParsable<SecureBigInteger>.Parse(ReadOnlySpan<char> s, IFormatProvider provider)
-		{
-			if (BigInteger.TryParse(s, System.Globalization.NumberStyles.Integer, provider, out BigInteger plain))
-			{
-				return new SecureBigInteger(plain);
-			}
-
-			throw new System.FormatException("Input was not in a correct format.");
-		}
+		static SecureBigInteger System.ISpanParsable<SecureBigInteger>.Parse(ReadOnlySpan<char> s, IFormatProvider provider) =>
+			new SecureBigInteger(PrimitiveParsing.Parse<BigInteger>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureBigInteger parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.ISpanParsable<SecureBigInteger>.TryParse(ReadOnlySpan<char> s, IFormatProvider provider, out SecureBigInteger result)
 		{
-			if (BigInteger.TryParse(s, System.Globalization.NumberStyles.Integer, provider, out BigInteger plain))
+			if (PrimitiveParsing.TryParse(s, provider, out BigInteger plain))
 			{
 				result = new SecureBigInteger(plain);
 				return true;
@@ -900,13 +893,13 @@ namespace SecureValue.Numerics
 		/// <summary>Parses input into its secured form (explicit SecureBigInteger parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static SecureBigInteger System.IUtf8SpanParsable<SecureBigInteger>.Parse(ReadOnlySpan<byte> s, IFormatProvider provider) =>
-			new SecureBigInteger(BigInteger.Parse(System.Text.Encoding.UTF8.GetString(s), provider));
+			new SecureBigInteger(PrimitiveParsing.Parse<BigInteger>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureBigInteger parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.IUtf8SpanParsable<SecureBigInteger>.TryParse(ReadOnlySpan<byte> s, IFormatProvider provider, out SecureBigInteger result)
 		{
-			if (BigInteger.TryParse(System.Text.Encoding.UTF8.GetString(s), System.Globalization.NumberStyles.Integer, provider, out BigInteger plain))
+			if (PrimitiveParsing.TryParse(s, provider, out BigInteger plain))
 			{
 				result = new SecureBigInteger(plain);
 				return true;

@@ -503,6 +503,31 @@ namespace SecureValue.Unity.Tests
 		}
 
 		[Test]
+		public void BoundsRetainsFiniteExtentsThroughBothStorageLayouts()
+		{
+			foreach (float x in new[] { 16f, float.MaxValue, -float.MaxValue })
+			{
+				var expected = new Bounds
+				{
+					center = new Vector3(1, 2, 3),
+					extents = new Vector3(x, 4, 5),
+				};
+				SecureValue.Unity.SecureBounds wrapped = expected;
+				Assert.AreEqual(expected.extents, wrapped.Decrypted.extents);
+				Assert.True(wrapped.TryDecrypt(out var live));
+				Assert.AreEqual(expected.extents, live.extents);
+
+				var saved = ((ISecureSerialization)wrapped).SaveToSerialized();
+				Assert.AreEqual(x == 16f ? 36 : 44, saved.Length);
+				ISecureSerialization target = default(SecureValue.Unity.SecureBounds);
+				target.LoadFromSerialized(saved);
+				var restored = ((SecureValue.Unity.SecureBounds)target).Decrypted;
+				Assert.AreEqual(expected.center, restored.center);
+				Assert.AreEqual(expected.extents, restored.extents);
+			}
+		}
+
+		[Test]
 		public void UnityBoundsInt_Extremes_RoundTrip()
 		{
 			var zeroValue = new BoundsInt(Vector3Int.zero, Vector3Int.zero);

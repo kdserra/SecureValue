@@ -606,13 +606,13 @@ namespace SecureValue
 		/// <summary>Parses input into its secured form (explicit SecureUInt parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static SecureUInt System.IParsable<SecureUInt>.Parse(string s, IFormatProvider provider) =>
-			new SecureUInt(uint.Parse(s, provider));
+			new SecureUInt(PrimitiveParsing.Parse<uint>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureUInt parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.IParsable<SecureUInt>.TryParse(string s, IFormatProvider provider, out SecureUInt result)
 		{
-			if (uint.TryParse(s, provider, out uint plain))
+			if (PrimitiveParsing.TryParse(s, provider, out uint plain))
 			{
 				result = new SecureUInt(plain);
 				return true;
@@ -625,21 +625,14 @@ namespace SecureValue
 #if NET7_0_OR_GREATER
 		/// <summary>Parses input into its secured form (explicit SecureUInt parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		static SecureUInt System.ISpanParsable<SecureUInt>.Parse(ReadOnlySpan<char> s, IFormatProvider provider)
-		{
-			if (uint.TryParse(s, provider, out uint plain))
-			{
-				return new SecureUInt(plain);
-			}
-
-			throw new System.FormatException("Input was not in a correct format.");
-		}
+		static SecureUInt System.ISpanParsable<SecureUInt>.Parse(ReadOnlySpan<char> s, IFormatProvider provider) =>
+			new SecureUInt(PrimitiveParsing.Parse<uint>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureUInt parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.ISpanParsable<SecureUInt>.TryParse(ReadOnlySpan<char> s, IFormatProvider provider, out SecureUInt result)
 		{
-			if (uint.TryParse(s, provider, out uint plain))
+			if (PrimitiveParsing.TryParse(s, provider, out uint plain))
 			{
 				result = new SecureUInt(plain);
 				return true;
@@ -652,21 +645,14 @@ namespace SecureValue
 #if NET8_0_OR_GREATER
 		/// <summary>Parses input into its secured form (explicit SecureUInt parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		static SecureUInt System.IUtf8SpanParsable<SecureUInt>.Parse(ReadOnlySpan<byte> s, IFormatProvider provider)
-		{
-			if (uint.TryParse(s, provider, out uint plain))
-			{
-				return new SecureUInt(plain);
-			}
-
-			throw new System.FormatException("Input was not in a correct format.");
-		}
+		static SecureUInt System.IUtf8SpanParsable<SecureUInt>.Parse(ReadOnlySpan<byte> s, IFormatProvider provider) =>
+			new SecureUInt(PrimitiveParsing.Parse<uint>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureUInt parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.IUtf8SpanParsable<SecureUInt>.TryParse(ReadOnlySpan<byte> s, IFormatProvider provider, out SecureUInt result)
 		{
-			if (uint.TryParse(s, provider, out uint plain))
+			if (PrimitiveParsing.TryParse(s, provider, out uint plain))
 			{
 				result = new SecureUInt(plain);
 				return true;

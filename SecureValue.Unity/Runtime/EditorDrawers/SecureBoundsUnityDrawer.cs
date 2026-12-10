@@ -37,7 +37,7 @@ namespace SecureValue.Unity
 			);
 			if (EditorGUI.EndChangeCheck())
 			{
-				write(new Bounds(nextCenter, nextExtents * 2));
+				write(new Bounds { center = nextCenter, extents = nextExtents });
 			}
 		}
 	}

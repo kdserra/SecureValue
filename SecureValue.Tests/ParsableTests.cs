@@ -59,6 +59,35 @@ namespace SecureValue.Tests
 		}
 
 		[Fact]
+		public void NumericSpanParsePreservesOverflowExceptions()
+		{
+			Assert.Throws<OverflowException>(() => SpanParseIt<SecureInt>("2147483648", null));
+			Assert.Throws<OverflowException>(() => Utf8ParseIt<SecureInt>("2147483648"u8, null));
+			Assert.Throws<FormatException>(() => SpanParseIt<SecureInt>("invalid", null));
+			Assert.False(SpanTryParseIt<SecureInt>("2147483648", null, out _));
+		}
+
+		[Fact]
+		public void Utf8CharDistinguishesMalformedInputFromTheReplacementCharacter()
+		{
+			foreach (
+				var invalid in new[]
+				{
+					new byte[] { 0xff },
+					new byte[] { 0xe2, 0x82 },
+					"😀"u8.ToArray(),
+				}
+			)
+			{
+				Assert.False(Utf8TryParseIt<SecureChar>(invalid, null, out var result));
+				Assert.True(result.IsUnset);
+				var expected = Assert.ThrowsAny<Exception>(() => Utf8ParseIt<char>(invalid, null));
+				Assert.Throws(expected.GetType(), () => Utf8ParseIt<SecureChar>(invalid, null));
+			}
+			Assert.Equal('\uFFFD', Utf8ParseIt<SecureChar>("�"u8, null).Decrypted);
+		}
+
+		[Fact]
 		public void Parsable_RoundTripsNumerics()
 		{
 			Assert.Equal(-12345, (int)ParseIt<SecureInt>("-12345", null));

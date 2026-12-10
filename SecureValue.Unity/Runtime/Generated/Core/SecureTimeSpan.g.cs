@@ -131,13 +131,13 @@ namespace SecureValue
 		/// <summary>Parses input into its secured form (explicit SecureTimeSpan parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static SecureTimeSpan System.IParsable<SecureTimeSpan>.Parse(string s, IFormatProvider provider) =>
-			new SecureTimeSpan(TimeSpan.Parse(s, provider));
+			new SecureTimeSpan(PrimitiveParsing.Parse<TimeSpan>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureTimeSpan parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.IParsable<SecureTimeSpan>.TryParse(string s, IFormatProvider provider, out SecureTimeSpan result)
 		{
-			if (TimeSpan.TryParse(s, provider, out TimeSpan plain))
+			if (PrimitiveParsing.TryParse(s, provider, out TimeSpan plain))
 			{
 				result = new SecureTimeSpan(plain);
 				return true;
@@ -150,21 +150,14 @@ namespace SecureValue
 #if NET7_0_OR_GREATER
 		/// <summary>Parses input into its secured form (explicit SecureTimeSpan parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		static SecureTimeSpan System.ISpanParsable<SecureTimeSpan>.Parse(ReadOnlySpan<char> s, IFormatProvider provider)
-		{
-			if (TimeSpan.TryParse(s, provider, out TimeSpan plain))
-			{
-				return new SecureTimeSpan(plain);
-			}
-
-			throw new System.FormatException("Input was not in a correct format.");
-		}
+		static SecureTimeSpan System.ISpanParsable<SecureTimeSpan>.Parse(ReadOnlySpan<char> s, IFormatProvider provider) =>
+			new SecureTimeSpan(PrimitiveParsing.Parse<TimeSpan>(s, provider));
 
 		/// <summary>Tries to parse input into its secured form (explicit SecureTimeSpan parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		static bool System.ISpanParsable<SecureTimeSpan>.TryParse(ReadOnlySpan<char> s, IFormatProvider provider, out SecureTimeSpan result)
 		{
-			if (TimeSpan.TryParse(s, provider, out TimeSpan plain))
+			if (PrimitiveParsing.TryParse(s, provider, out TimeSpan plain))
 			{
 				result = new SecureTimeSpan(plain);
 				return true;
