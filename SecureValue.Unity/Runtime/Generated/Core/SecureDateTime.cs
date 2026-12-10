@@ -32,8 +32,11 @@ namespace SecureValue
 			_cell = default;
 			// DateTime's fourth flag distinguishes the daylight occurrence of a
 			// repeated local time. Its other three flags match the legacy ticks/kind layout.
-			_cell.Protect(MemoryMarshal.Cast<DateTime, ulong>(
-				MemoryMarshal.CreateReadOnlySpan(ref value, 1))[0]);
+			_cell.Protect(
+				MemoryMarshal.Cast<DateTime, ulong>(MemoryMarshal.CreateReadOnlySpan(ref value, 1))[
+					0
+				]
+			);
 		}
 
 		/// <summary>Gets the decrypted plain value (default when never assigned).</summary>
@@ -51,7 +54,10 @@ namespace SecureValue
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public bool TryDecrypt(out DateTime value)
 		{
-			if (_cell.TryUnprotect(out ulong w) && (w & TicksMask) <= (ulong)DateTime.MaxValue.Ticks)
+			if (
+				_cell.TryUnprotect(out ulong w)
+				&& (w & TicksMask) <= (ulong)DateTime.MaxValue.Ticks
+			)
 			{
 				value = Unpack(w);
 				return true;
@@ -68,7 +74,8 @@ namespace SecureValue
 			if ((word >> 62) == 3 && (word & TicksMask) <= (ulong)DateTime.MaxValue.Ticks)
 			{
 				return MemoryMarshal.Cast<ulong, DateTime>(
-					MemoryMarshal.CreateReadOnlySpan(ref word, 1))[0];
+					MemoryMarshal.CreateReadOnlySpan(ref word, 1)
+				)[0];
 			}
 			return new DateTime(Bits.ToLong(word & TicksMask), (DateTimeKind)(word >> 62));
 		}
@@ -160,7 +167,10 @@ namespace SecureValue
 			{
 				null => 1,
 				SecureDateTime other => CompareTo(other),
-				_ => throw new ArgumentException("Object must be of type SecureDateTime.", nameof(obj)),
+				_ => throw new ArgumentException(
+					"Object must be of type SecureDateTime.",
+					nameof(obj)
+				),
 			};
 
 		/// <summary>Returns the hash code of the decrypted value.</summary>

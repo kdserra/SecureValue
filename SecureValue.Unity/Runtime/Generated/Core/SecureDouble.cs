@@ -148,7 +148,10 @@ namespace SecureValue
 			{
 				null => 1,
 				SecureDouble other => CompareTo(other),
-				_ => throw new ArgumentException("Object must be of type SecureDouble.", nameof(obj)),
+				_ => throw new ArgumentException(
+					"Object must be of type SecureDouble.",
+					nameof(obj)
+				),
 			};
 
 		/// <summary>Parses a string into its secured form.</summary>

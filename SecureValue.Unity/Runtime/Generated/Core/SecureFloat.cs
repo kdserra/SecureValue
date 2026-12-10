@@ -148,7 +148,10 @@ namespace SecureValue
 			{
 				null => 1,
 				SecureFloat other => CompareTo(other),
-				_ => throw new ArgumentException("Object must be of type SecureFloat.", nameof(obj)),
+				_ => throw new ArgumentException(
+					"Object must be of type SecureFloat.",
+					nameof(obj)
+				),
 			};
 
 		/// <summary>Parses a string into its secured form.</summary>

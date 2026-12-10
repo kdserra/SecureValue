@@ -131,7 +131,10 @@ namespace SecureValue
 			{
 				null => 1,
 				SecureTimeSpan other => CompareTo(other),
-				_ => throw new ArgumentException("Object must be of type SecureTimeSpan.", nameof(obj)),
+				_ => throw new ArgumentException(
+					"Object must be of type SecureTimeSpan.",
+					nameof(obj)
+				),
 			};
 
 		/// <summary>Returns the hash code of the decrypted value.</summary>

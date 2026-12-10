@@ -201,7 +201,8 @@ namespace SecureValue
 				rkS
 			);
 			// Released readers verify the low word and ignore the high word.
-			words[ciphers.Length + 1] = storageTag | ((ulong)LengthTag(_length, storageTag, rkS) << 32);
+			words[ciphers.Length + 1] =
+				storageTag | ((ulong)LengthTag(_length, storageTag, rkS) << 32);
 			return SerializationFormat.Pack(words);
 		}
 
@@ -394,7 +395,8 @@ namespace SecureValue
 			words[cipherCount + 1] = 0UL;
 			if (
 				Vault.ComputeTag(words.AsSpan(1, cipherCount + 1 + KeySet.WordCount), rkS)
-				!= storedTag || (lengthTag != 0 && lengthTag != LengthTag(length, storedTag, rkS))
+					!= storedTag
+				|| (lengthTag != 0 && lengthTag != LengthTag(length, storedTag, rkS))
 			)
 			{
 				ciphers = null!;
@@ -1557,7 +1559,10 @@ namespace SecureValue
 			{
 				null => 1,
 				SecureString other => CompareTo(other),
-				_ => throw new ArgumentException("Object must be of type SecureString.", nameof(obj)),
+				_ => throw new ArgumentException(
+					"Object must be of type SecureString.",
+					nameof(obj)
+				),
 			};
 
 		/// <summary>Returns the hash code of the decrypted value.</summary>

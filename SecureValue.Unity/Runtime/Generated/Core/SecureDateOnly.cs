@@ -131,7 +131,10 @@ namespace SecureValue
 			{
 				null => 1,
 				SecureDateOnly other => CompareTo(other),
-				_ => throw new ArgumentException("Object must be of type SecureDateOnly.", nameof(obj)),
+				_ => throw new ArgumentException(
+					"Object must be of type SecureDateOnly.",
+					nameof(obj)
+				),
 			};
 
 		/// <summary>Returns the hash code of the decrypted value.</summary>
