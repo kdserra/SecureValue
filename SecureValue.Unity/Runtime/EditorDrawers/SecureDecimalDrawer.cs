@@ -13,6 +13,11 @@ namespace SecureValue.Unity
 	{
 		protected override decimal Get(SecureDecimal wrapper) => wrapper;
 
+		private static string DisplayText(decimal value) => value.ToString(CultureInfo.InvariantCulture);
+
+		protected override bool SameDisplay(decimal first, decimal other) =>
+			DisplayText(first) == DisplayText(other);
+
 		protected override SecureDecimal SetValue(decimal value) => value;
 
 		protected override void DrawControl(
@@ -26,7 +31,7 @@ namespace SecureValue.Unity
 			string next = EditorGUI.TextField(
 				position,
 				label,
-				value.ToString(CultureInfo.InvariantCulture)
+				DisplayText(value)
 			);
 			if (
 				EditorGUI.EndChangeCheck()

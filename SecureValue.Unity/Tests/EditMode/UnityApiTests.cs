@@ -21,6 +21,20 @@ namespace SecureValue.Unity.Tests
 	/// </summary>
 	public class UnityApiTests
 	{
+		private sealed class DecimalDrawerProbe : SecureDecimalDrawer
+		{
+			public bool DisplaysMatch(decimal first, decimal other) => SameDisplay(first, other);
+		}
+
+		[Test]
+		public void DecimalMixedValuesFollowDisplayedPrecision()
+		{
+			var drawer = new DecimalDrawerProbe();
+			Assert.IsFalse(drawer.DisplaysMatch(1.0m, 1.00m));
+			Assert.IsTrue(drawer.DisplaysMatch(1.00m, 1.00m));
+			Assert.IsFalse(drawer.DisplaysMatch(1.00m, 2.00m));
+		}
+
 		[Test]
 		public void NumericsVectorContainingNaNCanBeFoundInHashSet()
 		{

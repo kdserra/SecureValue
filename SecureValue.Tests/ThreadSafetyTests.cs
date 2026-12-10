@@ -28,6 +28,23 @@ namespace SecureValue.Tests
 		}
 
 		[Fact]
+		public void FreshNotifierStartsWithNoDetection()
+		{
+			var context = new System.Runtime.Loader.AssemblyLoadContext(null, isCollectible: true);
+			try
+			{
+				var assembly = context.LoadFromAssemblyPath(typeof(TamperingNotifier).Assembly.Location);
+				var notifier = assembly.GetType(typeof(TamperingNotifier).FullName!, throwOnError: true)!;
+				var flag = notifier.GetProperty(nameof(TamperingNotifier.HasDetectedTampering))!;
+				Assert.False((bool)flag.GetValue(null)!);
+			}
+			finally
+			{
+				context.Unload();
+			}
+		}
+
+		[Fact]
 		public void ParallelWrites_Reads_RoundTrip()
 		{
 			// Distinct wrapper per iteration; every thread draws salts and

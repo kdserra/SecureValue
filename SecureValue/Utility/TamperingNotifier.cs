@@ -15,11 +15,11 @@ namespace SecureValue
 		private static Action? _handlers;
 		private static int _dispatchCount;
 
-		/// <summary>MAC-verified detection state.</summary>
-		private static uint _detectionHash = H(false);
-
 		/// <summary>Per-process CSPRNG domain salt for the detection codes. </summary>
 		private static readonly ulong _domainSalt = Keys.NewSaltWord();
+
+		/// <summary>MAC-verified detection state, initialized with the process domain salt.</summary>
+		private static uint _detectionHash = H(false);
 
 		/// <summary>Maximum tamper-event dispatches per process run (storm bound).</summary>
 		private const int MaxTamperDispatches = 1;
@@ -41,8 +41,7 @@ namespace SecureValue
 		/// Delivery is capped at 1 dispatch per process run as a storm bound;
 		/// reads still throw <see cref="TamperedException"/> when capped.
 		/// Subscription is thread-safe: concurrent += / -= never lose a handler.
-		/// Listeners may be removed (test teardown, domain reload); on Unity the
-		/// handlers are additionally cleared automatically (see ResetStaticState).
+		/// The Unity Editor clears handlers before each Play Mode session begins.
 		/// </summary>
 		public static event Action TamperingDetected
 		{
@@ -68,19 +67,22 @@ namespace SecureValue
 			}
 		}
 
-#if UNITY_5_3_OR_NEWER
-		/// <summary>
-		/// Clears static state (Unity Editor support).
-		/// </summary>
-		[UnityEngine.RuntimeInitializeOnLoadMethod(
-			UnityEngine.RuntimeInitializeLoadType.BeforeSceneLoad
-		)]
-		private static void ResetStaticState()
+#if UNITY_EDITOR
+		[UnityEditor.InitializeOnLoadMethod]
+		private static void RegisterPlayModeReset() =>
+			UnityEditor.EditorApplication.playModeStateChanged += OnPlayModeStateChanged;
+
+		private static void OnPlayModeStateChanged(UnityEditor.PlayModeStateChange state)
 		{
+			// Clear the previous session even when domain reload is disabled.
+			// Runtime startup callbacks can then subscribe in any phase.
+			if (state != UnityEditor.PlayModeStateChange.ExitingEditMode)
+			{
+				return;
+			}
 			_handlers = null;
 			_dispatchCount = 0;
 			Volatile.Write(ref _detectionHash, H(false));
-			// Don't reset the domain salt.
 		}
 #endif
 
