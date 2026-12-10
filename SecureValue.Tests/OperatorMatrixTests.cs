@@ -19,6 +19,60 @@ namespace SecureValue.Tests
 	public class OperatorMatrixTests
 	{
 		[Fact]
+		public void CheckedIntegerOperationsRespectOverflowAndPromotion()
+		{
+			SecureInt max = int.MaxValue;
+			SecureInt one = 1;
+			Assert.Throws<OverflowException>(() => checked(max + one));
+			Assert.Throws<OverflowException>(() => checked(max + 1));
+			Assert.Throws<OverflowException>(() => checked(1 + max));
+			Assert.Throws<OverflowException>(() => checked(max * 2));
+			Assert.Equal(int.MinValue, (int)unchecked(max + one));
+			Assert.Equal(2, (int)checked(one + one));
+
+			SecureByte small = byte.MaxValue;
+			Assert.Throws<OverflowException>(() => checked(small + small));
+			Assert.Equal(510, (int)checked(small + byte.MaxValue));
+			SecureLong min = long.MinValue;
+			Assert.Throws<OverflowException>(() => checked(-min));
+			SecureUInt zero = 0;
+			Assert.Throws<OverflowException>(() =>
+			{
+				checked
+				{
+					zero--;
+				}
+			});
+			SecureChar last = char.MaxValue;
+			Assert.Throws<OverflowException>(() =>
+			{
+				checked
+				{
+					last++;
+				}
+			});
+		}
+
+		[Fact]
+		public void ConvertibleWrappersSupportIdentityConversion()
+		{
+			foreach (Type type in typeof(SecureInt).Assembly.GetExportedTypes())
+			{
+				if (type.IsValueType && typeof(IConvertible).IsAssignableFrom(type))
+				{
+					object value = Activator.CreateInstance(type)!;
+					Assert.Equal(value, Convert.ChangeType(value, type));
+				}
+			}
+			SecureInt assigned = 123;
+			Assert.Equal(
+				123,
+				((SecureInt)Convert.ChangeType(assigned, typeof(SecureInt))).Decrypted
+			);
+			Assert.Equal(123L, Convert.ChangeType(assigned, typeof(long)));
+		}
+
+		[Fact]
 		public void Int_OwnAndIntTwinsBindLiterals()
 		{
 			SecureInt p = 1000;

@@ -387,7 +387,122 @@ namespace SecureValue
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static SecureByte operator >>(SecureByte a, int b) =>
 			new SecureByte((byte)(a.Decrypted >> b));
+#if !UNITY_5_3_OR_NEWER
+		/// <summary>Performs the operation with overflow checking.</summary>
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public static SecureByte operator checked +(SecureByte a, SecureByte b) =>
+			new SecureByte(checked((byte)(a.Decrypted + b.Decrypted)));
 
+		/// <summary>Performs the operation with overflow checking.</summary>
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public static SecureInt operator checked +(SecureByte a, byte b) =>
+			new SecureInt(checked(a.Decrypted + b));
+
+		/// <summary>Performs the operation with overflow checking.</summary>
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public static SecureInt operator checked +(byte a, SecureByte b) =>
+			new SecureInt(checked(a + b.Decrypted));
+
+		/// <summary>Performs the operation with overflow checking.</summary>
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public static SecureInt operator checked +(SecureByte a, int b) =>
+			new SecureInt(checked(a.Decrypted + b));
+
+		/// <summary>Performs the operation with overflow checking.</summary>
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public static SecureInt operator checked +(int a, SecureByte b) =>
+			new SecureInt(checked(a + b.Decrypted));
+
+		/// <summary>Performs the operation with overflow checking.</summary>
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public static SecureByte operator checked -(SecureByte a, SecureByte b) =>
+			new SecureByte(checked((byte)(a.Decrypted - b.Decrypted)));
+
+		/// <summary>Performs the operation with overflow checking.</summary>
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public static SecureInt operator checked -(SecureByte a, byte b) =>
+			new SecureInt(checked(a.Decrypted - b));
+
+		/// <summary>Performs the operation with overflow checking.</summary>
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public static SecureInt operator checked -(byte a, SecureByte b) =>
+			new SecureInt(checked(a - b.Decrypted));
+
+		/// <summary>Performs the operation with overflow checking.</summary>
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public static SecureInt operator checked -(SecureByte a, int b) =>
+			new SecureInt(checked(a.Decrypted - b));
+
+		/// <summary>Performs the operation with overflow checking.</summary>
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public static SecureInt operator checked -(int a, SecureByte b) =>
+			new SecureInt(checked(a - b.Decrypted));
+
+		/// <summary>Performs the operation with overflow checking.</summary>
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public static SecureByte operator checked *(SecureByte a, SecureByte b) =>
+			new SecureByte(checked((byte)(a.Decrypted * b.Decrypted)));
+
+		/// <summary>Performs the operation with overflow checking.</summary>
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public static SecureInt operator checked *(SecureByte a, byte b) =>
+			new SecureInt(checked(a.Decrypted * b));
+
+		/// <summary>Performs the operation with overflow checking.</summary>
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public static SecureInt operator checked *(byte a, SecureByte b) =>
+			new SecureInt(checked(a * b.Decrypted));
+
+		/// <summary>Performs the operation with overflow checking.</summary>
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public static SecureInt operator checked *(SecureByte a, int b) =>
+			new SecureInt(checked(a.Decrypted * b));
+
+		/// <summary>Performs the operation with overflow checking.</summary>
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public static SecureInt operator checked *(int a, SecureByte b) =>
+			new SecureInt(checked(a * b.Decrypted));
+
+		/// <summary>Performs the operation with overflow checking.</summary>
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public static SecureByte operator checked /(SecureByte a, SecureByte b) =>
+			new SecureByte(checked((byte)(a.Decrypted / b.Decrypted)));
+
+		/// <summary>Performs the operation with overflow checking.</summary>
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public static SecureInt operator checked /(SecureByte a, byte b) =>
+			new SecureInt(checked(a.Decrypted / b));
+
+		/// <summary>Performs the operation with overflow checking.</summary>
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public static SecureInt operator checked /(byte a, SecureByte b) =>
+			new SecureInt(checked(a / b.Decrypted));
+
+		/// <summary>Performs the operation with overflow checking.</summary>
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public static SecureInt operator checked /(SecureByte a, int b) =>
+			new SecureInt(checked(a.Decrypted / b));
+
+		/// <summary>Performs the operation with overflow checking.</summary>
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public static SecureInt operator checked /(int a, SecureByte b) =>
+			new SecureInt(checked(a / b.Decrypted));
+
+		/// <summary>Performs the operation with overflow checking.</summary>
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public static SecureByte operator checked -(SecureByte a) =>
+			new SecureByte(checked((byte)(-a.Decrypted)));
+
+		/// <summary>Performs the operation with overflow checking.</summary>
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public static SecureByte operator checked ++(SecureByte a) =>
+			new SecureByte(checked((byte)(a.Decrypted + 1)));
+
+		/// <summary>Performs the operation with overflow checking.</summary>
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public static SecureByte operator checked --(SecureByte a) =>
+			new SecureByte(checked((byte)(a.Decrypted - 1)));
+#endif
 		/// <summary>Converts a secured byte value into its secured sbyte form.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static explicit operator SecureSByte(SecureByte value) =>
@@ -590,7 +705,7 @@ namespace SecureValue
 		/// <summary>Converts the decrypted value to the specified type (explicit).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		object IConvertible.ToType(Type conversionType, IFormatProvider provider) =>
-			((IConvertible)Decrypted).ToType(conversionType, provider);
+			conversionType == typeof(SecureByte) ? (object)this : ((IConvertible)Decrypted).ToType(conversionType, provider);
 #if NET6_0_OR_GREATER
 		/// <summary>Tries to format the decrypted value into the destination span.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]

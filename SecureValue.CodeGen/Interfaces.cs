@@ -116,7 +116,9 @@ internal static class Interfaces
 		sb.Append(
 			"\t\tobject IConvertible.ToType(Type conversionType, IFormatProvider provider) =>\n"
 		);
-		sb.Append("\t\t\t((IConvertible)Decrypted).ToType(conversionType, provider);\n");
+		sb.Append(
+			$"\t\t\tconversionType == typeof({secure}) ? (object)this : ((IConvertible)Decrypted).ToType(conversionType, provider);\n"
+		);
 	}
 
 	/// <summary>ISpanFormattable.TryFormat forwarded to the decrypted value.</summary>

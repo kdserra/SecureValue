@@ -198,6 +198,58 @@ internal static class Operators
 		EmitShifts(sb, secure, primitive);
 	}
 
+	// Checked user-defined operators require C# 11. NuGet assemblies expose these
+	// on every target framework; Unity's source package also supports C# 9 editors.
+	internal static void EmitCheckedArithmetic(StringBuilder sb, string secure, string primitive)
+	{
+		sb.Append("#if !UNITY_5_3_OR_NEWER\n");
+		void Emit(string result, string op, string args, string value)
+		{
+			sb.Append(Doc("Performs the operation with overflow checking."));
+			sb.Append(Inline);
+			sb.Append($"\t\tpublic static {result} operator checked {op}({args}) =>\n");
+			sb.Append($"\t\t\tnew {result}(checked({value}));\n");
+		}
+
+		foreach ((string op, _) in Arithmetic)
+		{
+			if (op == "%")
+				continue;
+			if (primitive == "char" && op is not ("+" or "-"))
+				continue;
+
+			if (primitive != "char")
+				Emit(
+					secure,
+					op,
+					$"{secure} a, {secure} b",
+					$"({primitive})(a.Decrypted {op} b.Decrypted)"
+				);
+
+			void EmitMixed(string operand)
+			{
+				string result = Secured(Promote(primitive, operand));
+				Emit(result, op, $"{secure} a, {operand} b", $"a.Decrypted {op} b");
+				Emit(result, op, $"{operand} a, {secure} b", $"a {op} b.Decrypted");
+			}
+
+			EmitMixed(primitive);
+			if (primitive != "int" && !ErrorPairs.Contains(primitive + "|int"))
+				EmitMixed("int");
+		}
+
+		if (primitive != "char")
+			Emit(
+				secure,
+				"-",
+				$"{secure} a",
+				primitive == "ulong" ? "0UL - a.Decrypted" : $"({primitive})(-a.Decrypted)"
+			);
+		Emit(secure, "++", $"{secure} a", $"({primitive})(a.Decrypted + 1)");
+		Emit(secure, "--", $"{secure} a", $"({primitive})(a.Decrypted - 1)");
+		sb.Append("#endif\n");
+	}
+
 	/// <summary>O(P,P): hand-parity operators over two secured values (narrowing, like the originals).</summary>
 	private static void EmitSelf(StringBuilder sb, string secure, string primitive)
 	{

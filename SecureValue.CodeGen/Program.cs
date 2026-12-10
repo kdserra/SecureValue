@@ -21,10 +21,12 @@ foreach (WrapperSpec spec in Spec.All)
 	{
 		case WrapperKind.Integral:
 			Operators.EmitIntegral(members, spec.SecureName, spec.Primitive);
+			Operators.EmitCheckedArithmetic(members, spec.SecureName, spec.Primitive);
 			Conversions.EmitSecureConversions(members, spec.SecureName, spec.Primitive);
 			break;
 		case WrapperKind.Char:
 			Floats.EmitChar(members, spec.SecureName, spec.Primitive);
+			Operators.EmitCheckedArithmetic(members, spec.SecureName, spec.Primitive);
 			Conversions.EmitSecureConversions(members, spec.SecureName, spec.Primitive);
 			break;
 		case WrapperKind.Float:

@@ -129,7 +129,7 @@ namespace SecureValue
 		/// <summary>Converts the decrypted value to the specified type (explicit).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		object IConvertible.ToType(Type conversionType, IFormatProvider provider) =>
-			((IConvertible)Decrypted).ToType(conversionType, provider);
+			conversionType == typeof(SecureString) ? (object)this : ((IConvertible)Decrypted).ToType(conversionType, provider);
 
 		/// <summary>Returns an enumerator over the decrypted characters.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]

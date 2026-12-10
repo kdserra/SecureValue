@@ -11,15 +11,14 @@ namespace SecureValue.Unity.Tests
 {
 	/// <summary>
 	/// Cross-session persistence at the wrapper layer: the FIRST run in a fresh
-	/// state only writes Assets/test-persistence.json (an initialization run cannot
+	/// state only writes a versioned fixture in the project's Library (an initialization run cannot
 	/// reload anything, so it passes). Every SUBSEQUENT run — a new editor session
 	/// with fresh static keys, like a Unity restart — reloads the stored uint[]
 	/// payloads through the genuine SaveToSerialized/LoadFromSerialized path and
 	/// asserts them against the demo's fixed constants. Run the suite once (init),
 	/// restart Unity, run it again (validate). Deleting the JSON forces a fresh
-	/// initialization run. A version marker re-initializes (instead of failing)
-	/// when the storage format itself changes; anything else wrong with a versioned
-	/// file fails. Unity-family types share simple names with the Numerics family,
+	/// initialization run. A new format version uses a separate file. Invalid
+	/// existing fixtures fail validation. Unity-family types share simple names with the Numerics family,
 	/// so every wrapper below is FULLY QUALIFIED — never rely on usings here.
 	/// </summary>
 	public class PersistenceTests
@@ -27,7 +26,12 @@ namespace SecureValue.Unity.Tests
 		private const int PayloadVersion = 1;
 
 		private static string PayloadPath =>
-			Path.Combine(Application.dataPath, "test-persistence.json");
+			Path.Combine(
+				Path.GetDirectoryName(Application.dataPath),
+				"Library",
+				"SecureValue.Tests",
+				$"persistence-v{PayloadVersion}.json"
+			);
 
 		[Test]
 		public void CrossSession_StoredPayloadsReloadAgainstOriginalConstants()
@@ -35,22 +39,26 @@ namespace SecureValue.Unity.Tests
 			string path = PayloadPath;
 			if (!File.Exists(path))
 			{
-				File.WriteAllText(path, CapturePayloads());
-				UnityEditor.AssetDatabase.Refresh();
-				Assert.Pass(
-					"Initialized Assets/test-persistence.json; restart Unity and run again to validate."
-				);
+				Directory.CreateDirectory(Path.GetDirectoryName(path));
+				string temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+				try
+				{
+					File.WriteAllText(temp, CapturePayloads());
+					File.Move(temp, path);
+				}
+				finally
+				{
+					File.Delete(temp);
+				}
+				Assert.Pass($"Initialized {path}; restart Unity and run again to validate.");
 				return;
 			}
 			Dictionary<string, uint[]> entries = Parse(File.ReadAllText(path), out int version);
-			if (version != PayloadVersion)
-			{
-				// Storage format moved on: the old file is meaningless, not wrong.
-				File.WriteAllText(path, CapturePayloads());
-				UnityEditor.AssetDatabase.Refresh();
-				Assert.Pass("Storage format changed; re-initialized Assets/test-persistence.json.");
-				return;
-			}
+			Assert.AreEqual(
+				PayloadVersion,
+				version,
+				$"Unexpected persistence fixture version at {path}"
+			);
 			int checks = 0;
 			int failures = 0;
 			var log = new StringBuilder();

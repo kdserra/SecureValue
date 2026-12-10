@@ -126,7 +126,7 @@ namespace SecureValue
 		/// <summary>Converts the decrypted value to the specified type (explicit).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		object IConvertible.ToType(Type conversionType, IFormatProvider provider) =>
-			((IConvertible)Decrypted).ToType(conversionType, provider);
+			conversionType == typeof(SecureBool) ? (object)this : ((IConvertible)Decrypted).ToType(conversionType, provider);
 #if NET7_0_OR_GREATER
 		/// <summary>Parses input into its secured form (explicit SecureBool parsing).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
