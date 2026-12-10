@@ -81,13 +81,7 @@ internal static class Spec
 		new("SecureString", "string", "SecureValue", "Core", WrapperKind.String),
 		// Core dates / times.
 		new("SecureDateTime", "DateTime", "SecureValue", "Core", WrapperKind.DateTime),
-		new(
-			"SecureDateTimeOffset",
-			"DateTimeOffset",
-			"SecureValue",
-			"Core",
-			WrapperKind.DateTime
-		),
+		new("SecureDateTimeOffset", "DateTimeOffset", "SecureValue", "Core", WrapperKind.DateTime),
 		new("SecureDateOnly", "DateOnly", "SecureValue", "Core", WrapperKind.DateTime),
 		new("SecureTimeOnly", "TimeOnly", "SecureValue", "Core", WrapperKind.DateTime),
 		new("SecureTimeSpan", "TimeSpan", "SecureValue", "Core", WrapperKind.DateTime),
@@ -102,13 +96,7 @@ internal static class Spec
 			"Numerics",
 			WrapperKind.BigInteger
 		),
-		new(
-			"SecureComplex",
-			"Complex",
-			"SecureValue.Numerics",
-			"Numerics",
-			WrapperKind.Complex
-		),
+		new("SecureComplex", "Complex", "SecureValue.Numerics", "Numerics", WrapperKind.Complex),
 		new(
 			"SecureMatrix3x2",
 			"Matrix3x2",
@@ -123,13 +111,7 @@ internal static class Spec
 			"Numerics",
 			WrapperKind.Numerics
 		),
-		new(
-			"SecurePlane",
-			"Plane",
-			"SecureValue.Numerics",
-			"Numerics",
-			WrapperKind.Numerics
-		),
+		new("SecurePlane", "Plane", "SecureValue.Numerics", "Numerics", WrapperKind.Numerics),
 		new(
 			"SecureQuaternion",
 			"Quaternion",
@@ -137,79 +119,25 @@ internal static class Spec
 			"Numerics",
 			WrapperKind.Numerics
 		),
-		new(
-			"SecureVector2",
-			"Vector2",
-			"SecureValue.Numerics",
-			"Numerics",
-			WrapperKind.Numerics
-		),
-		new(
-			"SecureVector3",
-			"Vector3",
-			"SecureValue.Numerics",
-			"Numerics",
-			WrapperKind.Numerics
-		),
-		new(
-			"SecureVector4",
-			"Vector4",
-			"SecureValue.Numerics",
-			"Numerics",
-			WrapperKind.Numerics
-		),
+		new("SecureVector2", "Vector2", "SecureValue.Numerics", "Numerics", WrapperKind.Numerics),
+		new("SecureVector3", "Vector3", "SecureValue.Numerics", "Numerics", WrapperKind.Numerics),
+		new("SecureVector4", "Vector4", "SecureValue.Numerics", "Numerics", WrapperKind.Numerics),
 		// Unity engine types (namespace SecureValue.Unity).
 		new("SecureVector2", "Vector2", "SecureValue.Unity", "Unity", WrapperKind.Unity),
-		new(
-			"SecureVector2Int",
-			"Vector2Int",
-			"SecureValue.Unity",
-			"Unity",
-			WrapperKind.Unity
-		),
+		new("SecureVector2Int", "Vector2Int", "SecureValue.Unity", "Unity", WrapperKind.Unity),
 		new("SecureVector3", "Vector3", "SecureValue.Unity", "Unity", WrapperKind.Unity),
-		new(
-			"SecureVector3Int",
-			"Vector3Int",
-			"SecureValue.Unity",
-			"Unity",
-			WrapperKind.Unity
-		),
+		new("SecureVector3Int", "Vector3Int", "SecureValue.Unity", "Unity", WrapperKind.Unity),
 		new("SecureVector4", "Vector4", "SecureValue.Unity", "Unity", WrapperKind.Unity),
 		new("SecureRect", "Rect", "SecureValue.Unity", "Unity", WrapperKind.Unity),
 		new("SecureRectInt", "RectInt", "SecureValue.Unity", "Unity", WrapperKind.Unity),
 		new("SecureBounds", "Bounds", "SecureValue.Unity", "Unity", WrapperKind.Unity),
-		new(
-			"SecureBoundsInt",
-			"BoundsInt",
-			"SecureValue.Unity",
-			"Unity",
-			WrapperKind.Unity
-		),
+		new("SecureBoundsInt", "BoundsInt", "SecureValue.Unity", "Unity", WrapperKind.Unity),
 		new("SecureColor", "Color", "SecureValue.Unity", "Unity", WrapperKind.Unity),
 		new("SecureColor32", "Color32", "SecureValue.Unity", "Unity", WrapperKind.Unity),
-		new(
-			"SecureQuaternion",
-			"Quaternion",
-			"SecureValue.Unity",
-			"Unity",
-			WrapperKind.Unity
-		),
-		new(
-			"SecureMatrix4x4",
-			"Matrix4x4",
-			"SecureValue.Unity",
-			"Unity",
-			WrapperKind.Unity
-		),
+		new("SecureQuaternion", "Quaternion", "SecureValue.Unity", "Unity", WrapperKind.Unity),
+		new("SecureMatrix4x4", "Matrix4x4", "SecureValue.Unity", "Unity", WrapperKind.Unity),
 		new("SecurePlane", "Plane", "SecureValue.Unity", "Unity", WrapperKind.Unity),
 		new("SecureRay", "Ray", "SecureValue.Unity", "Unity", WrapperKind.Unity),
-		new(
-			"SecureLayerMask",
-			"LayerMask",
-			"SecureValue.Unity",
-			"Unity",
-			WrapperKind.Unity
-		),
+		new("SecureLayerMask", "LayerMask", "SecureValue.Unity", "Unity", WrapperKind.Unity),
 	};
 }
