@@ -73,6 +73,58 @@ namespace SecureValue
 			dest[2 * index + 1] = (uint)(value >> 32);
 		}
 
+		// Mirror PackCopy. Keep the exact words we authenticated, so the caller's
+		// mutable input is never read again between verification and re-encryption.
+		internal static bool TryUnpackCopy(
+			uint[] packed,
+			int offset,
+			Span<ulong> ciphers,
+			out ulong salt,
+			out KeySet processKeys,
+			int? stringLength = null
+		)
+		{
+			int count = ciphers.Length;
+			salt = ReadWord(packed, offset);
+			Span<ulong> key = stackalloc ulong[KeySet.WordCount];
+			for (int i = 0; i < key.Length; i++)
+				key[i] = ReadWord(packed, offset + 2 * (count + 2 + i));
+			KeySet storageKeys = Keys.Derive(salt, KeySet.FromWords(key));
+			ulong tagWord = ReadWord(packed, offset + 2 * (count + 1));
+			ulong acc = storageKeys.K0;
+			for (int i = 0; i < count; i++)
+			{
+				ulong word = ReadWord(packed, offset + 2 * (1 + i));
+				ciphers[i] = word;
+				acc = Mac.Append(acc, word, i, storageKeys.K3);
+			}
+			acc = Mac.Append(acc, 0, count, storageKeys.K3);
+			for (int i = 0; i < key.Length; i++)
+				acc = Mac.Append(acc, key[i], count + 1 + i, storageKeys.K3);
+			// The upper half was zero before length authentication was introduced.
+			uint lengthTag = (uint)(tagWord >> 32);
+			if (
+				Mac.Finish(acc, storageKeys.K3) != (uint)tagWord
+				|| (
+					stringLength.HasValue
+					&& lengthTag != 0
+					&& lengthTag != LengthTag(stringLength.Value, (uint)tagWord, storageKeys)
+				)
+			)
+			{
+				processKeys = default;
+				return false;
+			}
+			processKeys = Vault.DeriveProcessKeys(salt);
+			for (int i = 0; i < count; i++)
+				ciphers[i] = Vault.SealWord(Vault.OpenWord(ciphers[i], storageKeys), processKeys);
+			return true;
+		}
+
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		private static ulong ReadWord(uint[] packed, int offset) =>
+			packed[offset] | ((ulong)packed[offset + 1] << 32);
+
 		internal static uint LengthTag(int length, uint storageTag, in KeySet keys) =>
 			Vault.ComputeTag((ulong)(uint)length, storageTag, keys) | 1U;
 

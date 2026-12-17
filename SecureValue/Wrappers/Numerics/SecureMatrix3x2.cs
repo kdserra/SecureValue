@@ -76,7 +76,7 @@ namespace SecureValue.Numerics
 		}
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		private static float F(ulong w) => BitConverter.Int32BitsToSingle(unchecked((int)(uint)w));
+		private static float F(ulong w) => Bits.ToFloat(w);
 
 		/// <summary>True when never assigned.</summary>
 		public bool IsUnset

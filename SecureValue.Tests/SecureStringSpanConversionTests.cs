@@ -12,6 +12,58 @@ namespace SecureValue.Tests
 	public class SecureStringSpanConversionTests
 	{
 		[Fact]
+		public void ConcatHashAndLoadPreserveUtf16Boundaries()
+		{
+			foreach (
+				int size in new[]
+				{
+					0,
+					1,
+					2,
+					3,
+					4,
+					5,
+					7,
+					8,
+					9,
+					12,
+					13,
+					15,
+					16,
+					17,
+					43,
+					128,
+					129,
+					256,
+					257,
+					1024,
+				}
+			)
+			{
+				string plain = new string('\ud800', size);
+				string suffix = "\0\udfffZ";
+				SecureString left = plain,
+					right = suffix;
+				Assert.Equal(plain + suffix, (left + right).Decrypted);
+				Assert.Equal(plain + suffix, (plain + right).Decrypted);
+				Assert.Equal(plain + suffix, (left + suffix).Decrypted);
+				Assert.Equal(plain, (left + default(SecureString)).Decrypted);
+				int hash = 17;
+				foreach (char c in plain)
+					hash = unchecked(hash * 31 + c);
+				Assert.Equal(hash, left.GetHashCode());
+				ISecureSerialization boxed = new SecureString(
+					"replace a previously assigned heap string"
+				);
+				boxed.LoadFromSerialized(((ISecureSerialization)left).SaveToSerialized());
+				var restored = (SecureString)boxed;
+				Assert.False(restored.IsUnset);
+				Assert.Equal(plain, restored.Decrypted);
+				Assert.Equal(hash, restored.GetHashCode());
+			}
+		}
+
+		[Fact]
 		public void IndependentCopiesCompareEveryUtf16Lane()
 		{
 			for (int length = 1; length <= 33; length++)

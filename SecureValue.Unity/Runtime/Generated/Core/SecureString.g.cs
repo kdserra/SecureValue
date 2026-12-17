@@ -64,6 +64,18 @@ namespace SecureValue
 			first = Mac.Finish(a, primary.K3);
 			second = Mac.Finish(b, k3);
 		}
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		private void DecodeInline(Span<char> destination, in KeySet keys)
+		{
+			if (_length > 0)
+				WriteInlineWord(destination, 0, OpenInline(0, keys));
+			if (_length > 4)
+				WriteInlineWord(destination, 4, OpenInline(1, keys));
+			if (_length > 8)
+				WriteInlineWord(destination, 8, OpenInline(2, keys));
+			if (_length > 12)
+				WriteInlineWord(destination, 12, OpenInline(3, keys));
+		}
 
 		/// <summary>Concatenates a secured string value and a plain string.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -73,7 +85,7 @@ namespace SecureValue
 			{
 				throw new System.ArgumentNullException(nameof(b));
 			}
-			return new SecureString(a.Decrypted + b);
+			return a.ConcatPlain(b, false);
 		}
 
 		/// <summary>Concatenates a plain string and a secured string value.</summary>
@@ -84,7 +96,7 @@ namespace SecureValue
 			{
 				throw new System.ArgumentNullException(nameof(a));
 			}
-			return new SecureString(a + b.Decrypted);
+			return b.ConcatPlain(a, true);
 		}
 
 		/// <summary>Compares the decrypted value with a plain string value for equality.</summary>

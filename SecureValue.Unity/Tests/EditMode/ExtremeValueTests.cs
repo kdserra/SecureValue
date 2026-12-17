@@ -20,6 +20,34 @@ namespace SecureValue.Unity.Tests
 	public class ExtremeValueTests
 	{
 		[Test]
+		public void LargeSignedBigIntegersAndDefaultGuid()
+		{
+			SecureGuid unset = default;
+			Assert.AreEqual(Guid.Empty, unset.Decrypted);
+			Assert.AreEqual(false, unset.TryDecrypt(out var missing));
+			Assert.AreEqual(Guid.Empty, missing);
+			SecureGuid zero = Guid.Empty;
+			Assert.AreEqual(true, zero.TryDecrypt(out var present));
+			Assert.AreEqual(Guid.Empty, present);
+			foreach (int bits in new[] { 2047, 2048, 2055, 8192 })
+			{
+				var value = (System.Numerics.BigInteger.One << bits) - 1;
+				foreach (var plain in new[] { value, -value })
+				{
+					global::SecureValue.Numerics.SecureBigInteger secure = plain;
+					Assert.AreEqual(plain, secure.Decrypted);
+					ISecureSerialization box =
+						default(global::SecureValue.Numerics.SecureBigInteger);
+					box.LoadFromSerialized(((ISecureSerialization)secure).SaveToSerialized());
+					Assert.AreEqual(
+						plain,
+						((global::SecureValue.Numerics.SecureBigInteger)box).Decrypted
+					);
+				}
+			}
+		}
+
+		[Test]
 		public void FloatPreservesSignedZeroSubnormalsAndNanPayloads()
 		{
 			foreach (

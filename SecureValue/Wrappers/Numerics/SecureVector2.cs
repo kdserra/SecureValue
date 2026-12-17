@@ -33,11 +33,7 @@ namespace SecureValue.Numerics
 			| ((ulong)(uint)BitConverter.SingleToInt32Bits(v.Y) << 32);
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		private static Vector2 Dec(ulong w) =>
-			new Vector2(
-				BitConverter.Int32BitsToSingle(unchecked((int)w)),
-				BitConverter.Int32BitsToSingle(unchecked((int)(w >> 32)))
-			);
+		private static Vector2 Dec(ulong w) => new Vector2(Bits.ToFloat(w), Bits.ToFloat(w >> 32));
 
 		/// <summary>Gets the decrypted plain value (default when never assigned).</summary>
 		public Vector2 Decrypted

@@ -14,6 +14,34 @@ namespace SecureValue.Tests
 	/// </summary>
 	public class ExtremeValueTests
 	{
+		[Fact]
+		public void LargeSignedBigIntegersAndDefaultGuid()
+		{
+			SecureGuid unset = default;
+			Assert.Equal(Guid.Empty, unset.Decrypted);
+			Assert.False(unset.TryDecrypt(out var missing));
+			Assert.Equal(Guid.Empty, missing);
+			SecureGuid zero = Guid.Empty;
+			Assert.True(zero.TryDecrypt(out var present));
+			Assert.Equal(Guid.Empty, present);
+			foreach (int bits in new[] { 2047, 2048, 2055, 8192 })
+			{
+				var value = (System.Numerics.BigInteger.One << bits) - 1;
+				foreach (var plain in new[] { value, -value })
+				{
+					global::SecureValue.Numerics.SecureBigInteger secure = plain;
+					Assert.Equal(plain, secure.Decrypted);
+					ISecureSerialization box =
+						default(global::SecureValue.Numerics.SecureBigInteger);
+					box.LoadFromSerialized(((ISecureSerialization)secure).SaveToSerialized());
+					Assert.Equal(
+						plain,
+						((global::SecureValue.Numerics.SecureBigInteger)box).Decrypted
+					);
+				}
+			}
+		}
+
 		[Theory]
 		[InlineData(false)]
 		[InlineData(true)]

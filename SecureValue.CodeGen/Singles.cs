@@ -49,6 +49,15 @@ internal static class Singles
 		}
 		sb.Append("\t\t\tfirst = Mac.Finish(a, primary.K3);\n");
 		sb.Append("\t\t\tsecond = Mac.Finish(b, k3);\n\t\t}\n");
+		sb.Append(Inline);
+		sb.Append("\t\tprivate void DecodeInline(Span<char> destination, in KeySet keys)\n\t\t{\n");
+		for (int i = 0; i < words; i++)
+		{
+			int offset = i * charsPerWord;
+			sb.Append($"\t\t\tif (_length > {offset})\n");
+			sb.Append($"\t\t\t\tWriteInlineWord(destination, {offset}, OpenInline({i}, keys));\n");
+		}
+		sb.Append("\t\t}\n");
 	}
 
 	/// <summary>Plain-side signature type (oblivious: no '?' even for string).</summary>
@@ -117,8 +126,6 @@ internal static class Singles
 		{
 			string lt = fwd ? secure : "string";
 			string rt = fwd ? "string" : secure;
-			string l = fwd ? "a.Decrypted" : "a";
-			string r = fwd ? "b" : "b.Decrypted";
 			string nullSide = fwd ? "b" : "a";
 			sb.Append(
 				Doc(
@@ -134,7 +141,11 @@ internal static class Singles
 			sb.Append("\t\t\t{\n");
 			sb.Append($"\t\t\t\tthrow new System.ArgumentNullException(nameof({nullSide}));\n");
 			sb.Append("\t\t\t}\n");
-			sb.Append($"\t\t\treturn new {secure}({l} + {r});\n");
+			sb.Append(
+				fwd
+					? "\t\t\treturn a.ConcatPlain(b, false);\n"
+					: "\t\t\treturn b.ConcatPlain(a, true);\n"
+			);
 			sb.Append("\t\t}\n");
 		}
 	}

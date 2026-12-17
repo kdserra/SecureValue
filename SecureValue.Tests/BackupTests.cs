@@ -24,6 +24,42 @@ namespace SecureValue.Tests
 		}
 
 		[Fact]
+		public void ConcatAndHashAuthenticateBothStoresAndPreserveRecovery()
+		{
+			int fired = 0;
+			void Count() => fired++;
+			TamperingNotifier.TamperingDetected += Count;
+			try
+			{
+				foreach (string plain in new[] { "seven!!", new string('x', 300) })
+				{
+					int before = fired;
+					TamperingNotifier.ResetThrottleForTesting();
+					SecureString good = plain;
+					SecureString broken = CorruptStringWord(new SecureString(plain), backup: true);
+					Assert.Equal(plain + plain, (good + broken).Decrypted);
+					Assert.Equal(before + 1, fired);
+					// The operator receives a copy. Hashing the original repairs it in place.
+					TamperingNotifier.ResetThrottleForTesting();
+					Assert.Equal(good.GetHashCode(), broken.GetHashCode());
+					TamperingNotifier.ResetThrottleForTesting();
+					Assert.Equal(plain, broken.Decrypted);
+					Assert.Equal(before + 2, fired);
+					broken = CorruptStringWord(broken, backup: false);
+					broken = CorruptStringWord(broken, backup: true);
+					Assert.Throws<TamperedException>(() => _ = broken + "suffix");
+					TamperingNotifier.ResetThrottleForTesting();
+					Assert.Throws<TamperedException>(() => _ = broken.GetHashCode());
+					Assert.Equal(before + 4, fired);
+				}
+			}
+			finally
+			{
+				TamperingNotifier.TamperingDetected -= Count;
+			}
+		}
+
+		[Fact]
 		public void SinglePrimaryCorrupt_RestoresValueWithoutThrowing()
 		{
 			object boxed = new SecureInt(42);

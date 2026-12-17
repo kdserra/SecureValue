@@ -46,9 +46,13 @@ namespace SecureValue.Numerics
 			{
 				return Array.Empty<uint>();
 			}
+			KeySet keysA = Vault.DeriveProcessKeys(_salt);
+			KeySet keysB = Vault.DeriveProcessKeys(_saltB);
 			if (
-				!Verify(_ciphers, _salt, _tag, out KeySet keysA)
-				|| !Verify(_ciphersB, _saltB, _tagB, out KeySet keysB)
+				_ciphers == null
+				|| _ciphersB == null
+				|| _ciphers.Length != _ciphersB.Length
+				|| !ValidPair(keysA, keysB)
 			)
 			{
 				_ = Decrypted;
@@ -152,31 +156,20 @@ namespace SecureValue.Numerics
 			out uint tag
 		)
 		{
-			int wordCount = cipherCount + 2 + KeySet.WordCount;
-			ulong[] words = new ulong[wordCount];
-			for (int i = 0; i < wordCount; i++)
-			{
-				words[i] =
-					(uint)packed[offset + i * 2] | (ulong)(uint)packed[offset + 1 + i * 2] << 32;
-			}
-			salt = words[0];
-			KeySet rkS = Keys.Derive(salt, KeySet.FromWords(words.AsSpan(cipherCount + 2)));
-			uint storedTag = (uint)words[cipherCount + 1];
-			words[cipherCount + 1] = 0UL;
+			ciphers = new ulong[cipherCount];
 			if (
-				Vault.ComputeTag(words.AsSpan(1, cipherCount + 1 + KeySet.WordCount), rkS)
-				!= storedTag
+				!SerializationFormat.TryUnpackCopy(
+					packed,
+					offset,
+					ciphers,
+					out salt,
+					out KeySet rkP
+				)
 			)
 			{
 				ciphers = null!;
-				tag = 0U;
+				tag = 0;
 				return false;
-			}
-			KeySet rkP = Vault.DeriveProcessKeys(salt);
-			ciphers = new ulong[cipherCount];
-			for (int i = 0; i < cipherCount; i++)
-			{
-				ciphers[i] = Vault.SealWord(Vault.OpenWord(words[1 + i], rkS), rkP);
 			}
 			tag = Vault.ComputeTag(ciphers, rkP);
 			return true;
@@ -204,27 +197,16 @@ namespace SecureValue.Numerics
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public SecureBigInteger(BigInteger value)
 		{
-#if UNITY_5_3_OR_NEWER
-			_serialized = default;
-#endif
-			Vault.RandomSaltPair(out _salt, out _saltB);
 			int size = checked((value.GetByteCount() + 7) & ~7);
-			Span<byte> bytes = size <= 256 ? stackalloc byte[size] : new byte[size];
+			if (size > 256)
+			{
+				this = SealLarge(value, size);
+				return;
+			}
+			Span<byte> bytes = stackalloc byte[size];
 			try
 			{
-				WritePadded(value, bytes);
-				int count = bytes.Length / 8;
-				_ciphers = new ulong[count];
-				_ciphersB = new ulong[count];
-				KeySet a = Vault.DeriveProcessKeys(_salt);
-				KeySet b = Vault.DeriveProcessKeys(_saltB);
-				for (int i = 0; i < count; i++)
-				{
-					ulong word = BinaryPrimitives.ReadUInt64LittleEndian(bytes.Slice(i * 8));
-					_ciphers[i] = Vault.SealWord(word ^ Vault.MixStream(_salt, (ulong)i), a);
-					_ciphersB[i] = Vault.SealWord(word ^ Vault.MixStream(_saltB, (ulong)i), b);
-				}
-				Mac.ComputePair(_ciphers, _ciphersB, a.K0, b.K0, a.K3, b.K3, out _tag, out _tagB);
+				this = new SecureBigInteger(value, bytes);
 			}
 			finally
 			{
@@ -232,10 +214,51 @@ namespace SecureValue.Numerics
 			}
 		}
 
+		private static SecureBigInteger SealLarge(BigInteger value, int size)
+		{
+			byte[] rented = ArrayPool<byte>.Shared.Rent(size);
+			Span<byte> bytes = rented.AsSpan(0, size);
+			try
+			{
+				return new SecureBigInteger(value, bytes);
+			}
+			finally
+			{
+				CryptographicOperations.ZeroMemory(bytes);
+				ArrayPool<byte>.Shared.Return(rented);
+			}
+		}
+
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		private SecureBigInteger(BigInteger value, Span<byte> bytes)
+		{
+#if UNITY_5_3_OR_NEWER
+			_serialized = default;
+#endif
+			Vault.RandomSaltPair(out _salt, out _saltB);
+			WritePadded(value, bytes);
+			int count = bytes.Length / 8;
+			_ciphers = new ulong[count];
+			_ciphersB = new ulong[count];
+			KeySet a = Vault.DeriveProcessKeys(_salt);
+			KeySet b = Vault.DeriveProcessKeys(_saltB);
+			for (int i = 0; i < count; i++)
+			{
+				ulong word = BinaryPrimitives.ReadUInt64LittleEndian(bytes.Slice(i * 8));
+				_ciphers[i] = Vault.SealWord(word ^ Vault.MixStream(_salt, (ulong)i), a);
+				_ciphersB[i] = Vault.SealWord(word ^ Vault.MixStream(_saltB, (ulong)i), b);
+			}
+			Mac.ComputePair(_ciphers, _ciphersB, a.K0, b.K0, a.K3, b.K3, out _tag, out _tagB);
+		}
+
 		private static (ulong[] ciphers, uint tag) SealWords(BigInteger value, ulong salt)
 		{
 			int size = checked((value.GetByteCount() + 7) & ~7);
-			Span<byte> bytes = size <= 256 ? stackalloc byte[size] : new byte[size];
+			byte[]? rented = null;
+			Span<byte> bytes =
+				size <= 256
+					? stackalloc byte[size]
+					: (rented = ArrayPool<byte>.Shared.Rent(size)).AsSpan(0, size);
 			try
 			{
 				WritePadded(value, bytes);
@@ -244,6 +267,8 @@ namespace SecureValue.Numerics
 			finally
 			{
 				CryptographicOperations.ZeroMemory(bytes);
+				if (rented != null)
+					ArrayPool<byte>.Shared.Return(rented);
 			}
 		}
 
@@ -266,6 +291,22 @@ namespace SecureValue.Numerics
 				ciphers[i] = Vault.SealWord(w ^ Vault.MixStream(salt, (ulong)i), rk);
 			}
 			return (ciphers, Vault.ComputeTag(ciphers, rk));
+		}
+
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		private bool ValidPair(in KeySet a, in KeySet b)
+		{
+			Mac.ComputePair(
+				_ciphers,
+				_ciphersB,
+				a.K0,
+				b.K0,
+				a.K3,
+				b.K3,
+				out uint tagA,
+				out uint tagB
+			);
+			return tagA == _tag && tagB == _tagB;
 		}
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]

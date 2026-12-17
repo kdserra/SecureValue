@@ -7,6 +7,7 @@
 using System;
 using System.Buffers.Binary;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 
 namespace SecureValue
 {
@@ -20,6 +21,20 @@ namespace SecureValue
 	{
 		private Cell128 _cell;
 
+		// Guid's little-endian memory layout matches TryWriteBytes on these targets.
+		[StructLayout(LayoutKind.Explicit)]
+		private struct GuidBits
+		{
+			[FieldOffset(0)]
+			internal Guid Value;
+
+			[FieldOffset(0)]
+			internal ulong Lo;
+
+			[FieldOffset(8)]
+			internal ulong Hi;
+		}
+
 		/// <summary>Secures a Guid value.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public SecureGuid(Guid value)
@@ -27,6 +42,12 @@ namespace SecureValue
 #if UNITY_5_3_OR_NEWER
 			_serialized = default;
 #endif
+			if (BitConverter.IsLittleEndian)
+			{
+				var bits = new GuidBits { Value = value };
+				_cell = new Cell128(bits.Lo, bits.Hi);
+				return;
+			}
 			Span<byte> bytes = stackalloc byte[16];
 			value.TryWriteBytes(bytes);
 			_cell = new Cell128(
@@ -38,6 +59,8 @@ namespace SecureValue
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		private static Guid Unpack(ulong lo, ulong hi)
 		{
+			if (BitConverter.IsLittleEndian)
+				return new GuidBits { Lo = lo, Hi = hi }.Value;
 			Span<byte> bytes = stackalloc byte[16];
 			BinaryPrimitives.WriteUInt64LittleEndian(bytes, lo);
 			BinaryPrimitives.WriteUInt64LittleEndian(bytes.Slice(8), hi);

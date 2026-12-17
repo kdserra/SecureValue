@@ -72,7 +72,7 @@ namespace SecureValue.Unity
 		}
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		private static float F(ulong w) => BitConverter.Int32BitsToSingle(unchecked((int)(uint)w));
+		private static float F(ulong w) => Bits.ToFloat(w);
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		private static bool SameBits(float a, float b) =>

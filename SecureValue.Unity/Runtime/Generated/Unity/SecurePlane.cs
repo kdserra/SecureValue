@@ -47,11 +47,11 @@ namespace SecureValue.Unity
 				// Vector3's approximate == to mask the drift).
 				Plane result = default;
 				result.normal = new Vector3(
-					BitConverter.Int32BitsToSingle(unchecked((int)lo)),
-					BitConverter.Int32BitsToSingle(unchecked((int)(lo >> 32))),
-					BitConverter.Int32BitsToSingle(unchecked((int)hi))
+					Bits.ToFloat(lo),
+					Bits.ToFloat(lo >> 32),
+					Bits.ToFloat(hi)
 				);
-				result.distance = BitConverter.Int32BitsToSingle(unchecked((int)(hi >> 32)));
+				result.distance = Bits.ToFloat(hi >> 32);
 				return result;
 			}
 		}
@@ -68,11 +68,11 @@ namespace SecureValue.Unity
 				// Vector3's approximate == to mask the drift).
 				Plane result = default;
 				result.normal = new Vector3(
-					BitConverter.Int32BitsToSingle(unchecked((int)lo)),
-					BitConverter.Int32BitsToSingle(unchecked((int)(lo >> 32))),
-					BitConverter.Int32BitsToSingle(unchecked((int)hi))
+					Bits.ToFloat(lo),
+					Bits.ToFloat(lo >> 32),
+					Bits.ToFloat(hi)
 				);
-				result.distance = BitConverter.Int32BitsToSingle(unchecked((int)(hi >> 32)));
+				result.distance = Bits.ToFloat(hi >> 32);
 				value = result;
 				return true;
 			}

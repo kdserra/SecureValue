@@ -53,10 +53,10 @@ namespace SecureValue.Numerics
 			{
 				(ulong lo, ulong hi) = _cell.Unprotect();
 				return new Plane(
-					BitConverter.Int32BitsToSingle(unchecked((int)lo)),
-					BitConverter.Int32BitsToSingle(unchecked((int)(lo >> 32))),
-					BitConverter.Int32BitsToSingle(unchecked((int)hi)),
-					BitConverter.Int32BitsToSingle(unchecked((int)(hi >> 32)))
+					Bits.ToFloat(lo),
+					Bits.ToFloat(lo >> 32),
+					Bits.ToFloat(hi),
+					Bits.ToFloat(hi >> 32)
 				);
 			}
 		}
@@ -68,10 +68,10 @@ namespace SecureValue.Numerics
 			if (_cell.TryUnprotect(out ulong lo, out ulong hi))
 			{
 				value = new Plane(
-					BitConverter.Int32BitsToSingle(unchecked((int)lo)),
-					BitConverter.Int32BitsToSingle(unchecked((int)(lo >> 32))),
-					BitConverter.Int32BitsToSingle(unchecked((int)hi)),
-					BitConverter.Int32BitsToSingle(unchecked((int)(hi >> 32)))
+					Bits.ToFloat(lo),
+					Bits.ToFloat(lo >> 32),
+					Bits.ToFloat(hi),
+					Bits.ToFloat(hi >> 32)
 				);
 				return true;
 			}

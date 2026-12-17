@@ -71,8 +71,17 @@ namespace SecureValue
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public (ulong Lo, ulong Hi) Unprotect()
 		{
-			KeySet primary = Vault.DeriveProcessKeys(_salt);
-			bool okA = PairTagMatches(_salt, _cipherLo, _cipherHi, _tag, primary.K3);
+			if (IsUnset)
+				return (0UL, 0UL);
+			Keys.Derive(
+				_salt,
+				Keys.ProcessSet,
+				out ulong k0,
+				out ulong k1,
+				out ulong k2,
+				out ulong k3
+			);
+			bool okA = PairTagMatches(_salt, _cipherLo, _cipherHi, _tag, k3);
 			bool okB = PairTagMatches(
 				_saltB,
 				_cipherLoB,
@@ -82,18 +91,24 @@ namespace SecureValue
 			);
 			if (okA && okB)
 			{
-				return DecryptPair(_salt, _cipherLo, _cipherHi, primary);
+				OpenPair(k0, k1, k2, k3, out ulong lo, out ulong hi);
+				return (lo, hi);
 			}
-			return Recover(okA, okB, primary);
+			return Recover(okA, okB, new KeySet(k0, k1, k2, k3));
+		}
+
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		private void OpenPair(ulong k0, ulong k1, ulong k2, ulong k3, out ulong lo, out ulong hi)
+		{
+			lo = BlockCipher.DecryptCore(_cipherLo, k0, k1, k2, k3);
+			hi = BlockCipher.DecryptCore(
+				_cipherHi,
+				Vault.DeriveChainedKeys(_salt, _cipherLo, Keys.ProcessSet)
+			);
 		}
 
 		private (ulong Lo, ulong Hi) Recover(bool okA, bool okB, in KeySet primary)
 		{
-			if (!okA && !okB && IsUnset)
-			{
-				// Never assigned: reads default.
-				return (0UL, 0UL);
-			}
 			if (okA)
 			{
 				(ulong lo, ulong hi) = DecryptPair(_salt, _cipherLo, _cipherHi, primary);
@@ -129,8 +144,20 @@ namespace SecureValue
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public bool TryUnprotect(out ulong lo, out ulong hi)
 		{
-			KeySet primary = Vault.DeriveProcessKeys(_salt);
-			bool okA = PairTagMatches(_salt, _cipherLo, _cipherHi, _tag, primary.K3);
+			if (IsUnset)
+			{
+				lo = hi = 0;
+				return false;
+			}
+			Keys.Derive(
+				_salt,
+				Keys.ProcessSet,
+				out ulong k0,
+				out ulong k1,
+				out ulong k2,
+				out ulong k3
+			);
+			bool okA = PairTagMatches(_salt, _cipherLo, _cipherHi, _tag, k3);
 			bool okB = PairTagMatches(
 				_saltB,
 				_cipherLoB,
@@ -140,20 +167,14 @@ namespace SecureValue
 			);
 			if (okA && okB)
 			{
-				(lo, hi) = DecryptPair(_salt, _cipherLo, _cipherHi, primary);
+				OpenPair(k0, k1, k2, k3, out lo, out hi);
 				return true;
 			}
-			return TryRecover(okA, okB, primary, out lo, out hi);
+			return TryRecover(okA, okB, new KeySet(k0, k1, k2, k3), out lo, out hi);
 		}
 
 		private bool TryRecover(bool okA, bool okB, in KeySet primary, out ulong lo, out ulong hi)
 		{
-			if (!okA && !okB && IsUnset)
-			{
-				lo = 0UL;
-				hi = 0UL;
-				return false;
-			}
 			if (okA || okB)
 			{
 				(lo, hi) = okA

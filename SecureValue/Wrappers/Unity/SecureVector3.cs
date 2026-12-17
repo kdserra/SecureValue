@@ -38,11 +38,7 @@ namespace SecureValue.Unity
 			get
 			{
 				(ulong lo, ulong hi) = _cell.Unprotect();
-				return new Vector3(
-					BitConverter.Int32BitsToSingle(unchecked((int)lo)),
-					BitConverter.Int32BitsToSingle(unchecked((int)(lo >> 32))),
-					BitConverter.Int32BitsToSingle(unchecked((int)hi))
-				);
+				return new Vector3(Bits.ToFloat(lo), Bits.ToFloat(lo >> 32), Bits.ToFloat(hi));
 			}
 		}
 
@@ -52,11 +48,7 @@ namespace SecureValue.Unity
 		{
 			if (_cell.TryUnprotect(out ulong lo, out ulong hi))
 			{
-				value = new Vector3(
-					BitConverter.Int32BitsToSingle(unchecked((int)lo)),
-					BitConverter.Int32BitsToSingle(unchecked((int)(lo >> 32))),
-					BitConverter.Int32BitsToSingle(unchecked((int)hi))
-				);
+				value = new Vector3(Bits.ToFloat(lo), Bits.ToFloat(lo >> 32), Bits.ToFloat(hi));
 				return true;
 			}
 			value = default;
