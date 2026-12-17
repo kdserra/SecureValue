@@ -17,7 +17,7 @@
 
   Performance Comparison Benchmarks
 
-  Unity Editor â€” Mono
+  Unity Editor - Mono
   | Operation | Before | After | Time reduction |
   |---|---:|---:|---:|
   | WriteInt | 64.6 ns | 64.0 ns | 0.9% |
@@ -27,7 +27,7 @@
   | WriteString | 826.3 ns | 709.7 ns | **14.1%** |
   | ReadString | 467.8 ns | 431.3 ns | **7.8%** |
 
-  IL2CPP â€” Windows x64
+  IL2CPP - Windows x64
   | Operation | Before | After | Time reduction |
   |---|---:|---:|---:|
   | WriteInt | 87.3 ns | 69.8 ns | **20.0%** |
