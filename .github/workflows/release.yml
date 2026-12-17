@@ -162,19 +162,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # Reserve one version per commit. Separate tags keep previews out
-          # of semantic-release's v* history, even after merging dev.
-          tag=$(git tag --points-at "$GITHUB_SHA" --list 'dev-v*-preview')
+          # Reserve one version per commit. The SemVer prerelease suffix
+          # keeps previews out of the stable release history on master.
+          tag=$(git tag --points-at "$GITHUB_SHA" --list 'v*-preview')
           draft=
           if [[ -z "$tag" ]]; then
             latest=$(git tag --list | sed -En '
-              s/^v([0-9]+\.[0-9]+\.[0-9]+)$/\1/p
-              s/^dev-v([0-9]+\.[0-9]+\.[0-9]+)-preview$/\1/p
+              s/^v([0-9]+\.[0-9]+\.[0-9]+)(-preview)?$/\1/p
             ' | sort -V | tail -1)
             IFS=. read -r major minor patch <<< "${latest:?No release tags found}"
-            tag="dev-v$major.$minor.$((patch + 1))-preview"
+            tag="v$major.$minor.$((patch + 1))-preview"
           else
-            [[ "$tag" =~ ^dev-v[0-9]+\.[0-9]+\.[0-9]+-preview$ ]] || exit 1
+            [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-preview$ ]] || exit 1
             # A previous attempt may have pushed the tag but not the draft.
             draft=$(gh release view "$tag" --json isDraft --jq .isDraft) || draft=
             if [[ "$draft" == false ]]; then
@@ -182,14 +181,14 @@ jobs:
               exit 0
             fi
           fi
-          version=${tag#dev-v}
+          version=${tag#v}
           dotnet run Tools/bump-versions.cs -- "$version"
           dotnet run Tools/collect-release-assets.cs -- "$version" --for-upload
           dotnet run Tools/pack-unitypackage.cs
           if [[ -z "$draft" ]]; then
             node Tools/preview-notes.mjs "$tag" > "$RUNNER_TEMP/preview.md"
             git push origin "$GITHUB_SHA:refs/tags/$tag"
-            gh release create "$tag" --verify-tag --draft --prerelease --title "$version" \
+            gh release create "$tag" --verify-tag --draft --prerelease --title "$tag" \
               --notes-file "$RUNNER_TEMP/preview.md"
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"

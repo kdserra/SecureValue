@@ -60,10 +60,10 @@ jobs:
           # preview tag even when it has dropped out of the latest ten.
           if [[ -n "$DEV_SHA" ]]; then
             [[ "$DEV_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
-            TAG=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/dev-v" \
-              --jq ".[] | select(.object.sha == \"$DEV_SHA\") | .ref | split(\"/\")[-1]")
+            TAG=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v" \
+              --jq ".[] | select(.object.sha == \"$DEV_SHA\") | .ref | select(endswith(\"-preview\")) | ltrimstr(\"refs/tags/\")")
             if [[ -z "$TAG" ]]; then exit 0; fi
-            [[ "$TAG" =~ ^dev-v[0-9]+\.[0-9]+\.[0-9]+-preview$ ]] || exit 1
+            [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-preview$ ]] || exit 1
             draft=$(gh -R "$GITHUB_REPOSITORY" release view "$TAG" --json isDraft --jq .isDraft)
             if [[ "$draft" == false ]]; then echo "tag=$TAG" >> "$GITHUB_OUTPUT"; fi
             exit 0

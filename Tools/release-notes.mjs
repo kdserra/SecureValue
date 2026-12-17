@@ -10,6 +10,8 @@ export function generateNotes({ preview = false }, context) {
     presetConfig.types.push({ type: "other", section: "Other Changes" });
   }
   const { writer } = conventionalCommits(presetConfig);
+  // Display the exact tag in the heading without changing the package version.
+  const nextRelease = { ...context.nextRelease, version: context.nextRelease.gitTag };
   return render({
     preset: "conventionalcommits",
     presetConfig,
@@ -25,5 +27,5 @@ export function generateNotes({ preview = false }, context) {
         return entry;
       },
     },
-  }, context);
+  }, { ...context, nextRelease });
 }

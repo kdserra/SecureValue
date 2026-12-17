@@ -13,9 +13,20 @@ function context(message) {
   };
 }
 
-test("title-only stable notes match the stock preset", async () => {
+test("stable notes only add the tag prefix to the stock heading", async () => {
   const input = context("fix(unity): handle nested values");
-  assert.equal(await generateNotes({}, input), await original({ preset: "conventionalcommits" }, input));
+  const stock = await original({ preset: "conventionalcommits" }, input);
+  assert.equal(await generateNotes({}, input), stock.replace("[3.1.5]", "[v3.1.5]"));
+  assert.equal(input.nextRelease.version, "3.1.5");
+});
+
+test("preview headings and comparison links use tags while package versions stay bare", async () => {
+  const input = context("perf: optimize serialization");
+  input.lastRelease.gitTag = "v3.1.5-preview";
+  input.nextRelease = { gitTag: "v3.1.6-preview", version: "3.1.6-preview" };
+  const notes = await generateNotes({ preview: true }, input);
+  assert.ok(notes.startsWith("## [v3.1.6-preview](https://github.com/kdserra/SecureValue/compare/v3.1.5-preview...v3.1.6-preview)"));
+  assert.equal(input.nextRelease.version, "3.1.6-preview");
 });
 
 test("preserve Markdown, links and breaking changes without repeating footers", async () => {
