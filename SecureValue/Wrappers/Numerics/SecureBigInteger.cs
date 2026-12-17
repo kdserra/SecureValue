@@ -32,12 +32,12 @@ namespace SecureValue.Numerics
 		public bool IsUnset
 		{
 			[MethodImpl(MethodImplOptions.AggressiveInlining)]
-			get => _ciphers == null && _ciphersB == null;
+			get => _ciphers == null && _ciphersB == null && (_salt | _saltB | _tag | _tagB) == 0;
 		}
 
 		uint[] ISecureSerialization.SaveToSerialized()
 		{
-			if (_ciphers == null && _ciphersB == null)
+			if (IsUnset)
 			{
 				return Array.Empty<uint>();
 			}
@@ -80,10 +80,7 @@ namespace SecureValue.Numerics
 			{
 				// No words: mirrors the single-copy path (null ciphers read as
 				// default). Real saves always carry at least one word.
-				_ciphers = null!;
-				_tag = Vault.ComputeTag(Span<ulong>.Empty, Vault.DeriveProcessKeys(_salt));
-				_ciphersB = null!;
-				_tagB = Vault.ComputeTag(Span<ulong>.Empty, Vault.DeriveProcessKeys(_saltB));
+				this = default;
 				return;
 			}
 			bool okA = TryParseHalf(
@@ -92,6 +89,7 @@ namespace SecureValue.Numerics
 				cipherCount,
 				out ulong saltA,
 				out ulong[] cA,
+				out KeySet keysA,
 				out uint tagA
 			);
 			bool okB = TryParseHalf(
@@ -100,10 +98,12 @@ namespace SecureValue.Numerics
 				cipherCount,
 				out ulong saltB,
 				out ulong[] cB,
+				out KeySet keysB,
 				out uint tagB
 			);
 			if (okA && okB)
 			{
+				SerializationFormat.EnsureSameValue(cA, saltA, keysA, cB, saltB, keysB);
 				_salt = saltA;
 				_ciphers = cA;
 				_tag = tagA;
@@ -118,10 +118,7 @@ namespace SecureValue.Numerics
 				_ciphers = cA;
 				_tag = tagA;
 				_saltB = Vault.RandomSalt();
-				(_ciphersB, _tagB) = SealWords(
-					Decode(saltA, cA, Vault.DeriveProcessKeys(saltA)),
-					_saltB
-				);
+				(_ciphersB, _tagB) = SealWords(Decode(saltA, cA, keysA), _saltB);
 				TamperingNotifier.Raise();
 				return;
 			}
@@ -131,10 +128,7 @@ namespace SecureValue.Numerics
 				_ciphersB = cB;
 				_tagB = tagB;
 				_salt = Vault.RandomSalt();
-				(_ciphers, _tag) = SealWords(
-					Decode(saltB, cB, Vault.DeriveProcessKeys(saltB)),
-					_salt
-				);
+				(_ciphers, _tag) = SealWords(Decode(saltB, cB, keysB), _salt);
 				TamperingNotifier.Raise();
 				return;
 			}
@@ -148,19 +142,12 @@ namespace SecureValue.Numerics
 			int cipherCount,
 			out ulong salt,
 			out ulong[] ciphers,
+			out KeySet rkP,
 			out uint tag
 		)
 		{
 			ciphers = new ulong[cipherCount];
-			if (
-				!SerializationFormat.TryUnpackCopy(
-					packed,
-					offset,
-					ciphers,
-					out salt,
-					out KeySet rkP
-				)
-			)
+			if (!SerializationFormat.TryUnpackCopy(packed, offset, ciphers, out salt, out rkP))
 			{
 				ciphers = null!;
 				tag = 0;
@@ -345,7 +332,7 @@ namespace SecureValue.Numerics
 			[MethodImpl(MethodImplOptions.AggressiveInlining)]
 			get
 			{
-				if (_ciphers == null && _ciphersB == null)
+				if (IsUnset)
 				{
 					return default;
 				}
@@ -365,7 +352,7 @@ namespace SecureValue.Numerics
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public bool TryDecrypt(out BigInteger value)
 		{
-			if (_ciphers == null && _ciphersB == null)
+			if (IsUnset)
 			{
 				value = default;
 				return false;

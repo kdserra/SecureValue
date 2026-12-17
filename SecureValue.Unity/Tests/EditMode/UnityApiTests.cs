@@ -21,6 +21,98 @@ namespace SecureValue.Unity.Tests
 	/// </summary>
 	public class UnityApiTests
 	{
+		[TestCase("\n")]
+		[TestCase("\r\n")]
+		public void DemoReadsPreviousResetExportWithoutRewritingIt(string newline)
+		{
+			string json =
+				"{\n  \"entries\": [\n    { \"name\": \"playerRankInitial\", \"value\": \"\0\" }\n  ]\n}\n".Replace(
+					"\n",
+					newline
+				);
+			var parse = typeof(SecureValueDemo).GetMethod(
+				"Parse",
+				BindingFlags.Static | BindingFlags.NonPublic
+			);
+			var entries = (List<(string, string)>)parse.Invoke(null, new object[] { json });
+			Assert.AreEqual(("playerRankInitial", "\0"), entries[0]);
+			var error = Assert.Throws<TargetInvocationException>(() =>
+				parse.Invoke(null, new object[] { json + "junk" })
+			);
+			Assert.IsInstanceOf<FormatException>(error.InnerException);
+		}
+
+		[Test]
+		public void FailedLoadLeavesUnityValueIntact()
+		{
+			CheckFailedLoad(
+				new SecureRay(new Ray(Vector3.one, Vector3.right)),
+				new SecureRay(new Ray(Vector3.zero, Vector3.up)),
+				16,
+				6
+			);
+			CheckFailedLoad(
+				new SecureBoundsInt(new BoundsInt(1, 2, 3, 4, 5, 6)),
+				new SecureBoundsInt(new BoundsInt(7, 8, 9, 10, 11, 12)),
+				16,
+				6
+			);
+			CheckFailedLoad(
+				new SecureMatrix4x4(Matrix4x4.identity),
+				new SecureMatrix4x4(Matrix4x4.zero),
+				48,
+				8
+			);
+		}
+
+		private static void CheckFailedLoad<T>(T original, T incoming, int offset, int stride)
+			where T : struct, ISecureSerialization
+		{
+			var packed = incoming.SaveToSerialized();
+			packed[offset + 2] ^= 1;
+			packed[offset + stride + 2] ^= 1;
+			ISecureSerialization target = original;
+			Assert.Throws<TamperedException>(() => target.LoadFromSerialized(packed));
+			Assert.AreEqual(original, (T)target);
+		}
+
+		[Test]
+		public void DemoJsonPreservesEscapesAndAllUtf16CodeUnits()
+		{
+			const BindingFlags flags = BindingFlags.Static | BindingFlags.NonPublic;
+			var escape = typeof(SecureValueDemo).GetMethod("Escape", flags);
+			var parse = typeof(SecureValueDemo).GetMethod("Parse", flags);
+			string raw = "C:\\new\\test\\raw\\\"quoted\"\0\b\f\n\r\t\u001F\uD800X\uDC00🌐";
+			string encoded = (string)escape.Invoke(null, new object[] { raw });
+			foreach (char c in encoded)
+				Assert.IsFalse(char.IsControl(c) || char.IsSurrogate(c));
+			string document =
+				"{\"entries\":[{\"value\":\"" + encoded + "\",\"name\":\"playerName\"}]}";
+			var entries = (List<(string, string)>)parse.Invoke(null, new object[] { document });
+			Assert.AreEqual(("playerName", raw), entries[0]);
+		}
+
+		[TestCase("{\"entries\":[{\"name\":\"x\",\"value\":\"1\"}")]
+		[TestCase("{\"entries\":[]} garbage")]
+		[TestCase(
+			"{\"entries\":[{\"name\":\"x\",\"value\":\"1\"},{\"name\":\"x\",\"value\":\"1\"}]}"
+		)]
+		[TestCase("{\"entries\":[{\"name\":\"x\",\"value\":\"\\q\"}]}")]
+		[TestCase("{\"entries\":[{\"name\":\"x\",\"value\":\"\\uZZZZ\"}]}")]
+		[TestCase("{\"entries\":[{\"name\":\"x\",\"value\":\"1\",\"value\":\"2\"}]}")]
+		[TestCase("{\"entries\":[{\"name\":\"x\",\"value\":\"raw\nnewline\"}]}")]
+		public void DemoRejectsMalformedSnapshots(string json)
+		{
+			var parse = typeof(SecureValueDemo).GetMethod(
+				"Parse",
+				BindingFlags.Static | BindingFlags.NonPublic
+			);
+			var error = Assert.Throws<TargetInvocationException>(() =>
+				parse.Invoke(null, new object[] { json })
+			);
+			Assert.IsInstanceOf<FormatException>(error.InnerException);
+		}
+
 		private sealed class DecimalDrawerProbe : SecureDecimalDrawer
 		{
 			public bool DisplaysMatch(decimal first, decimal other) => SameDisplay(first, other);

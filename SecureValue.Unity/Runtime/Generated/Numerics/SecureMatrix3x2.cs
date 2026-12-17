@@ -115,8 +115,11 @@ namespace SecureValue.Numerics
 				return;
 			}
 			KeySet saveKey = KeySet.FromWords(words.Slice(14));
-			_cellA.RestoreStorageWords(words, saveKey);
-			_cellB.RestoreStorageWords(words.Slice(8), saveKey);
+			// Commit only after every cell has verified, including on overwrite.
+			var restored = this;
+			restored._cellA.RestoreStorageWords(words, saveKey);
+			restored._cellB.RestoreStorageWords(words.Slice(8), saveKey);
+			this = restored;
 		}
 
 #if UNITY_5_3_OR_NEWER

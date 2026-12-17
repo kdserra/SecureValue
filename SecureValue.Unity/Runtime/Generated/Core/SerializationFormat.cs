@@ -110,6 +110,7 @@ namespace SecureValue
 			uint lengthTag = (uint)(tagWord >> 32);
 			if (
 				Mac.Finish(acc, storageKeys.K3) != (uint)tagWord
+				|| (!stringLength.HasValue && lengthTag != 0)
 				|| (
 					stringLength.HasValue
 					&& lengthTag != 0
@@ -124,6 +125,28 @@ namespace SecureValue
 			for (int i = 0; i < count; i++)
 				ciphers[i] = Vault.SealWord(Vault.OpenWord(ciphers[i], storageKeys), processKeys);
 			return true;
+		}
+
+		// Independently authenticated halves can still come from different saves.
+		// Compare the verified words without materializing plaintext buffers.
+		internal static void EnsureSameValue(
+			ReadOnlySpan<ulong> a,
+			ulong saltA,
+			in KeySet keysA,
+			ReadOnlySpan<ulong> b,
+			ulong saltB,
+			in KeySet keysB
+		)
+		{
+			ulong difference = 0;
+			for (int i = 0; i < a.Length; i++)
+			{
+				ulong first = Vault.OpenWord(a[i], keysA) ^ Vault.MixStream(saltA, (ulong)i);
+				ulong second = Vault.OpenWord(b[i], keysB) ^ Vault.MixStream(saltB, (ulong)i);
+				difference |= first ^ second;
+			}
+			if (difference != 0)
+				Vault.ThrowTampered();
 		}
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]

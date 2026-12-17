@@ -1332,28 +1332,36 @@ public class SecureValueDemo : MonoBehaviour
 	private void SaveToJson()
 	{
 		List<(string name, string value)> entries = Snapshot();
-		var json = new StringBuilder();
-		json.AppendLine("{");
-		json.AppendLine("  \"entries\": [");
-		for (int i = 0; i < entries.Count; i++)
-		{
-			json.Append("    { \"name\": \"");
-			json.Append(Escape(entries[i].name));
-			json.Append("\", \"value\": \"");
-			json.Append(Escape(entries[i].value));
-			json.Append("\" }");
-			json.AppendLine(i + 1 < entries.Count ? "," : string.Empty);
-		}
-		json.AppendLine("  ]");
-		json.AppendLine("}");
 		string path = Path.Combine(Application.dataPath, "saved-values.json");
-		File.WriteAllText(path, json.ToString());
+		File.WriteAllText(path, FormatSnapshot(entries, Escape));
 #if UNITY_EDITOR
 		UnityEditor.AssetDatabase.Refresh();
 #endif
 		Debug.Log(
 			$"[SecureValueDemo] Saved {entries.Count} plaintext values to Assets/saved-values.json."
 		);
+	}
+
+	private static string FormatSnapshot(
+		List<(string name, string value)> entries,
+		Func<string, string> escape
+	)
+	{
+		var json = new StringBuilder();
+		json.AppendLine("{");
+		json.AppendLine("  \"entries\": [");
+		for (int i = 0; i < entries.Count; i++)
+		{
+			json.Append("    { \"name\": \"");
+			json.Append(escape(entries[i].name));
+			json.Append("\", \"value\": \"");
+			json.Append(escape(entries[i].value));
+			json.Append("\" }");
+			json.AppendLine(i + 1 < entries.Count ? "," : string.Empty);
+		}
+		json.AppendLine("  ]");
+		json.AppendLine("}");
+		return json.ToString();
 	}
 
 	/// <summary>
@@ -1372,14 +1380,28 @@ public class SecureValueDemo : MonoBehaviour
 			);
 			return;
 		}
-		var expected = new Dictionary<string, string>();
-		foreach ((string name, string value) in Parse(File.ReadAllText(path)))
+		var expected = new Dictionary<string, string>(StringComparer.Ordinal);
+		try
 		{
-			expected[name] = value;
+			foreach ((string name, string value) in Parse(File.ReadAllText(path)))
+				expected.Add(name, value);
+		}
+		catch (FormatException error)
+		{
+			Debug.LogError($"[SecureValueDemo] {error.Message}");
+			return;
+		}
+		var live = Snapshot();
+		if (expected.Count != live.Count)
+		{
+			Debug.LogError(
+				$"[SecureValueDemo] Expected {live.Count} saved values, found {expected.Count}."
+			);
+			return;
 		}
 		int checks = 0;
 		int failures = 0;
-		foreach ((string name, string value) in Snapshot())
+		foreach ((string name, string value) in live)
 		{
 			checks++;
 			if (!expected.TryGetValue(name, out string recorded) || recorded == null)
@@ -1702,130 +1724,175 @@ public class SecureValueDemo : MonoBehaviour
 
 	private static string Escape(string value)
 	{
-		return value
-			.Replace("\\", "\\\\")
-			.Replace("\"", "\\\"")
-			.Replace("\n", "\\n")
-			.Replace("\r", "\\r")
-			.Replace("\t", "\\t");
+		var result = new StringBuilder(value.Length);
+		foreach (char c in value)
+		{
+			if (c == '"' || c == '\\')
+				result.Append('\\').Append(c);
+			else if (c < ' ' || char.IsSurrogate(c))
+				result.Append("\\u").Append(((int)c).ToString("X4", CultureInfo.InvariantCulture));
+			else
+				result.Append(c);
+		}
+		return result.ToString();
 	}
 
-	private static string Unescape(string value)
-	{
-		return value
-			.Replace("\\\\", "\\")
-			.Replace("\\\"", "\"")
-			.Replace("\\n", "\n")
-			.Replace("\\r", "\r")
-			.Replace("\\t", "\t");
-	}
-
+	// The comparison file has one array of string pairs. Consume the whole
+	// document so a truncated file cannot validate merely by containing all names.
 	private static List<(string name, string value)> Parse(string json)
 	{
-		var entries = new List<(string name, string value)>();
-		int i = 0;
-		while (i < json.Length)
+		// Older exports left NUL and a few other control characters unescaped.
+		// Accept them only in the precise format the previous writer emitted.
+		bool legacy = false;
+		foreach (char c in json)
 		{
-			int nameKey = IndexOfKey(json, "\"name\"", i);
-			if (nameKey < 0)
+			if (c < ' ' && c != '\r' && c != '\n' && c != '\t')
 			{
+				legacy = true;
 				break;
 			}
-			int p = nameKey + 6;
-			if (!ReadQuotedAfterColon(json, ref p, out string name))
-			{
-				break;
-			}
-			int valueKey = IndexOfKey(json, "\"value\"", p);
-			if (valueKey < 0)
-			{
-				break;
-			}
-			p = valueKey + 7;
-			if (!ReadQuotedAfterColon(json, ref p, out string value))
-			{
-				break;
-			}
-			entries.Add((Unescape(name), Unescape(value)));
-			i = p;
+		}
+		var entries = ReadEntries(json, legacy);
+		if (legacy)
+		{
+			string LegacyEscape(string value) =>
+				value
+					.Replace("\\", "\\\\")
+					.Replace("\"", "\\\"")
+					.Replace("\n", "\\n")
+					.Replace("\r", "\\r")
+					.Replace("\t", "\\t");
+			if (
+				FormatSnapshot(entries, LegacyEscape).Replace("\r\n", "\n")
+				!= json.Replace("\r\n", "\n")
+			)
+				throw new FormatException("Invalid legacy demo JSON.");
 		}
 		return entries;
 	}
 
-	private static int IndexOfKey(string json, string key, int start)
+	private static List<(string name, string value)> ReadEntries(string json, bool legacy)
 	{
-		// A quoted value may itself contain `"name"` text (escaped): only accept
-		// matches behaving as keys (preceded by `{`, `,`, or `[` past whitespace).
-		int i = start;
-		while (i < json.Length)
+		var entries = new List<(string name, string value)>();
+		var names = new HashSet<string>(StringComparer.Ordinal);
+		int i = 0;
+		FormatException Invalid() => new FormatException($"Invalid demo JSON at position {i}.");
+		void SkipWhitespace()
 		{
-			int hit = json.IndexOf(key, i, StringComparison.Ordinal);
-			if (hit < 0)
-			{
-				return -1;
-			}
-			int j = hit - 1;
-			while (j >= 0 && char.IsWhiteSpace(json[j]))
-			{
-				j--;
-			}
-			if (j >= 0 && (json[j] == '{' || json[j] == ',' || json[j] == '['))
-			{
-				return hit;
-			}
-			i = hit + 1;
+			while (
+				i < json.Length
+				&& (json[i] == ' ' || json[i] == '\t' || json[i] == '\n' || json[i] == '\r')
+			)
+				i++;
 		}
-		return -1;
-	}
-
-	private static bool ReadQuotedAfterColon(string json, ref int i, out string token)
-	{
-		int colon = json.IndexOf(':', i);
-		if (colon < 0)
+		bool Take(char c)
 		{
-			token = string.Empty;
-			return false;
-		}
-		i = colon + 1;
-		return ReadQuoted(json, ref i, out token);
-	}
-
-	private static bool ReadQuoted(string json, ref int i, out string token)
-	{
-		while (i < json.Length && json[i] != '"')
-		{
+			SkipWhitespace();
+			if (i >= json.Length || json[i] != c)
+				return false;
 			i++;
+			return true;
 		}
-		if (i >= json.Length)
+		void Expect(char c)
 		{
-			token = string.Empty;
-			return false;
+			if (!Take(c))
+				throw Invalid();
 		}
-		i++;
-		var raw = new StringBuilder();
-		while (i < json.Length)
+		string ReadString()
 		{
-			char c = json[i];
-			if (c == '\\' && i + 1 < json.Length)
+			Expect('"');
+			var text = new StringBuilder();
+			while (i < json.Length)
 			{
-				raw.Append(c);
-				raw.Append(json[i + 1]);
-				i += 2;
+				char c = json[i++];
+				if (c == '"')
+					return text.ToString();
+				if (c < ' ' && (!legacy || c == '\r' || c == '\n' || c == '\t'))
+					throw Invalid();
+				if (c != '\\')
+				{
+					text.Append(c);
+					continue;
+				}
+				if (i >= json.Length)
+					throw Invalid();
+				switch (json[i++])
+				{
+					case '"':
+					case '\\':
+					case '/':
+						text.Append(json[i - 1]);
+						break;
+					case 'b':
+						text.Append('\b');
+						break;
+					case 'f':
+						text.Append('\f');
+						break;
+					case 'n':
+						text.Append('\n');
+						break;
+					case 'r':
+						text.Append('\r');
+						break;
+					case 't':
+						text.Append('\t');
+						break;
+					case 'u':
+						if (
+							json.Length - i < 4
+							|| !ushort.TryParse(
+								json.AsSpan(i, 4),
+								NumberStyles.AllowHexSpecifier,
+								CultureInfo.InvariantCulture,
+								out ushort unit
+							)
+						)
+							throw Invalid();
+						text.Append((char)unit);
+						i += 4;
+						break;
+					default:
+						throw Invalid();
+				}
 			}
-			else if (c == '"')
-			{
-				i++;
-				token = raw.ToString();
-				return true;
-			}
-			else
-			{
-				raw.Append(c);
-				i++;
-			}
+			throw Invalid();
 		}
-		token = string.Empty;
-		return false;
+		Expect('{');
+		if (ReadString() != "entries")
+			throw Invalid();
+		Expect(':');
+		Expect('[');
+		if (!Take(']'))
+		{
+			do
+			{
+				Expect('{');
+				string name = null,
+					value = null;
+				do
+				{
+					string key = ReadString();
+					Expect(':');
+					if (key == "name" && name == null)
+						name = ReadString();
+					else if (key == "value" && value == null)
+						value = ReadString();
+					else
+						throw Invalid();
+				} while (Take(','));
+				Expect('}');
+				if (name == null || value == null || !names.Add(name))
+					throw Invalid();
+				entries.Add((name, value));
+			} while (Take(','));
+			Expect(']');
+		}
+		Expect('}');
+		SkipWhitespace();
+		if (i != json.Length)
+			throw Invalid();
+		return entries;
 	}
 
 	private static void Check<T>(

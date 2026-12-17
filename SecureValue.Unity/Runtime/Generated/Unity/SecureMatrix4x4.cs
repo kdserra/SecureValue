@@ -159,10 +159,13 @@ namespace SecureValue.Unity
 				return;
 			}
 			KeySet saveKey = KeySet.FromWords(words.Slice(32));
-			_cellA.RestoreStorageWords(words, saveKey);
-			_cellB.RestoreStorageWords(words.Slice(8), saveKey);
-			_cellC.RestoreStorageWords(words.Slice(16), saveKey);
-			_cellD.RestoreStorageWords(words.Slice(24), saveKey);
+			// Commit only after every cell has verified, including on overwrite.
+			var restored = this;
+			restored._cellA.RestoreStorageWords(words, saveKey);
+			restored._cellB.RestoreStorageWords(words.Slice(8), saveKey);
+			restored._cellC.RestoreStorageWords(words.Slice(16), saveKey);
+			restored._cellD.RestoreStorageWords(words.Slice(24), saveKey);
+			this = restored;
 		}
 
 		/// <summary>Converts a plain Matrix4x4 value into its secured form.</summary>

@@ -28,6 +28,43 @@ namespace SecureValue.Tests
 		private static void SetLength(object box, int length) =>
 			box.GetType().GetField("_length", Flags)!.SetValue(box, length);
 
+		[Theory]
+		[InlineData("")]
+		[InlineData("abc")]
+		[InlineData("longer than inline capacity")]
+		public void UnassignedModeCannotHideAssignedStorage(string plain)
+		{
+			object box = new SecureString(plain);
+			SetMode(box, "Unassigned");
+			var value = (SecureString)box;
+			Assert.False(value.IsUnset);
+			Assert.Throws<TamperedException>(() => value.Decrypted);
+			Assert.Throws<TamperedException>(() => value.StackDecrypt(static _ => { }));
+			Assert.Throws<TamperedException>(() => ((ISecureSerialization)box).SaveToSerialized());
+			Assert.False(value.TryDecrypt(out _));
+		}
+
+		[Theory]
+		[InlineData(5)]
+		[InlineData(17)]
+		public void LengthRejectsChangesWithinSameWord(int length)
+		{
+			object box = new SecureString(new string('x', length));
+			SetLength(box, length + 1);
+			Assert.Throws<TamperedException>(() => ((SecureString)box).Length);
+		}
+
+		[Fact]
+		public void OneShortenedCopyStillSupportsLengthAndTryStackDecrypt()
+		{
+			const string plain = "longer than inline capacity";
+			object box = new SecureString(plain);
+			box.GetType().GetField("_ciphers", Flags)!.SetValue(box, Array.Empty<ulong>());
+			var value = (SecureString)box;
+			Assert.Equal(plain.Length, value.Length);
+			Assert.True(value.TryStackDecrypt(span => Assert.Equal(plain, span.ToString())));
+		}
+
 		private static void CorruptInlineWord(object box, string field)
 		{
 			var f = box.GetType().GetField(field, Flags)!;

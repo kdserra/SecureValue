@@ -52,7 +52,25 @@ namespace SecureValue
 		public bool IsUnset
 		{
 			[MethodImpl(MethodImplOptions.AggressiveInlining)]
-			get => _mode == StorageMode.Unassigned;
+			get =>
+				_mode == StorageMode.Unassigned
+				&& _length == 0
+				&& _ciphers == null
+				&& _ciphersB == null
+				&& (
+					_salt
+					| _saltB
+					| _tag
+					| _tagB
+					| _w0
+					| _w1
+					| _w2
+					| _w3
+					| _w0B
+					| _w1B
+					| _w2B
+					| _w3B
+				) == 0;
 		}
 
 		/// <summary>
@@ -72,18 +90,24 @@ namespace SecureValue
 			[MethodImpl(MethodImplOptions.AggressiveInlining)]
 			get
 			{
-				if (_mode == StorageMode.Unassigned)
+				if (IsUnset)
 				{
 					return 0;
 				}
-				if (!StoreIsCoherent())
+				if (!CanStackDecrypt())
 				{
 					Vault.ThrowTampered();
 				}
-				if (_mode == StorageMode.Heap && !HasValidHeapShape())
-				{
+				bool okA,
+					okB;
+				if (_mode == StorageMode.Inline)
+					VerifyInlineStores(out _, out okA, out okB);
+				else
+					VerifyHeap(out _, out okA, out okB);
+				if (!okA && !okB)
 					Vault.ThrowTampered();
-				}
+				if (!okA || !okB)
+					TamperingNotifier.Raise();
 				return _length;
 			}
 		}
@@ -116,11 +140,16 @@ namespace SecureValue
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		private bool CanStackDecrypt() =>
-			StoreIsCoherent() && (_mode != StorageMode.Heap || HasValidHeapShape());
+			StoreIsCoherent()
+			&& (
+				_mode != StorageMode.Heap
+				|| _ciphers.Length == WordCountForLength(_length)
+				|| _ciphersB.Length == WordCountForLength(_length)
+			);
 
 		uint[] ISecureSerialization.SaveToSerialized()
 		{
-			if (_mode == StorageMode.Unassigned)
+			if (IsUnset)
 			{
 				return Array.Empty<uint>();
 			}
@@ -243,6 +272,8 @@ namespace SecureValue
 				}
 				return;
 			}
+			if (okA && okB)
+				SerializationFormat.EnsureSameValue(a, saltA, keysA, b, saltB, keysB);
 			_length = length;
 			if (inline)
 			{
@@ -635,7 +666,7 @@ namespace SecureValue
 			[MethodImpl(MethodImplOptions.AggressiveInlining)]
 			get
 			{
-				if (_mode == StorageMode.Unassigned)
+				if (IsUnset)
 				{
 					return string.Empty;
 				}
@@ -753,7 +784,7 @@ namespace SecureValue
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public bool TryDecrypt(out string value)
 		{
-			if (_mode == StorageMode.Unassigned)
+			if (IsUnset)
 			{
 				value = string.Empty;
 				return false;
@@ -820,7 +851,7 @@ namespace SecureValue
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public void CopyTo(Span<char> destination)
 		{
-			if (_mode == StorageMode.Unassigned)
+			if (IsUnset)
 			{
 				return;
 			}
@@ -851,7 +882,7 @@ namespace SecureValue
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public bool TryCopyTo(Span<char> destination, out int charsWritten)
 		{
-			if (_mode == StorageMode.Unassigned)
+			if (IsUnset)
 			{
 				charsWritten = 0;
 				return false;
@@ -1146,19 +1177,11 @@ namespace SecureValue
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		private int CheckedBufferLength()
 		{
-			if (_mode == StorageMode.Unassigned)
+			if (IsUnset)
 			{
 				return 0;
 			}
-			if (!StoreIsCoherent())
-			{
-				Vault.ThrowTampered();
-			}
-			if (
-				_mode == StorageMode.Heap
-				&& _ciphers.Length != WordCountForLength(_length)
-				&& _ciphersB.Length != WordCountForLength(_length)
-			)
+			if (!CanStackDecrypt())
 			{
 				Vault.ThrowTampered();
 			}
@@ -1226,7 +1249,7 @@ namespace SecureValue
 			{
 				throw new ArgumentNullException(nameof(action));
 			}
-			if (_mode == StorageMode.Unassigned)
+			if (IsUnset)
 			{
 				Span<char> empty = Span<char>.Empty;
 				try
@@ -1239,11 +1262,7 @@ namespace SecureValue
 				}
 				return;
 			}
-			if (!StoreIsCoherent())
-			{
-				Vault.ThrowTampered();
-			}
-			Span<char> buffer = stackalloc char[_length];
+			Span<char> buffer = stackalloc char[CheckedBufferLength()];
 			try
 			{
 				CopyTo(buffer);
@@ -1268,7 +1287,7 @@ namespace SecureValue
 			{
 				throw new ArgumentNullException(nameof(func));
 			}
-			if (_mode == StorageMode.Unassigned)
+			if (IsUnset)
 			{
 				Span<char> empty = Span<char>.Empty;
 				try
@@ -1280,11 +1299,7 @@ namespace SecureValue
 					CryptographicOperations.ZeroMemory(MemoryMarshal.AsBytes(empty));
 				}
 			}
-			if (!StoreIsCoherent())
-			{
-				Vault.ThrowTampered();
-			}
-			Span<char> buffer = stackalloc char[_length];
+			Span<char> buffer = stackalloc char[CheckedBufferLength()];
 			try
 			{
 				CopyTo(buffer);
@@ -1313,7 +1328,7 @@ namespace SecureValue
 			{
 				throw new ArgumentNullException(nameof(func));
 			}
-			if (_mode == StorageMode.Unassigned)
+			if (IsUnset)
 			{
 				Span<char> empty = Span<char>.Empty;
 				try
@@ -1325,11 +1340,7 @@ namespace SecureValue
 					CryptographicOperations.ZeroMemory(MemoryMarshal.AsBytes(empty));
 				}
 			}
-			if (!StoreIsCoherent())
-			{
-				Vault.ThrowTampered();
-			}
-			Span<char> buffer = stackalloc char[_length];
+			Span<char> buffer = stackalloc char[CheckedBufferLength()];
 			try
 			{
 				CopyTo(buffer);
@@ -1355,7 +1366,7 @@ namespace SecureValue
 			{
 				throw new ArgumentNullException(nameof(action));
 			}
-			if (_mode == StorageMode.Unassigned)
+			if (IsUnset)
 			{
 				Span<char> empty = Span<char>.Empty;
 				try
@@ -1368,11 +1379,7 @@ namespace SecureValue
 				}
 				return;
 			}
-			if (!StoreIsCoherent())
-			{
-				Vault.ThrowTampered();
-			}
-			Span<char> buffer = stackalloc char[_length];
+			Span<char> buffer = stackalloc char[CheckedBufferLength()];
 			try
 			{
 				CopyTo(buffer);
@@ -1400,7 +1407,7 @@ namespace SecureValue
 			{
 				throw new ArgumentNullException(nameof(action));
 			}
-			if (_mode == StorageMode.Unassigned)
+			if (IsUnset)
 			{
 				return false;
 			}
@@ -1442,7 +1449,7 @@ namespace SecureValue
 			{
 				throw new ArgumentNullException(nameof(func));
 			}
-			if (_mode == StorageMode.Unassigned)
+			if (IsUnset)
 			{
 				result = default!;
 				return false;
@@ -1490,7 +1497,7 @@ namespace SecureValue
 			{
 				throw new ArgumentNullException(nameof(func));
 			}
-			if (_mode == StorageMode.Unassigned)
+			if (IsUnset)
 			{
 				result = default!;
 				return false;
@@ -1534,7 +1541,7 @@ namespace SecureValue
 			{
 				throw new ArgumentNullException(nameof(action));
 			}
-			if (_mode == StorageMode.Unassigned)
+			if (IsUnset)
 			{
 				return false;
 			}

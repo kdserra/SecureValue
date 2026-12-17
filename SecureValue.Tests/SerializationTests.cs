@@ -10,6 +10,130 @@ namespace SecureValue.Tests
 	/// </summary>
 	public class SerializationTests
 	{
+		[Fact]
+		public void ValidCellCopiesWithDifferentValuesCannotBeCombined()
+		{
+			KeySet key = Vault.NewStorageKey();
+			var first = new ulong[Cell.WordCount];
+			var second = new ulong[Cell.WordCount];
+			new Cell(42).CopyStorageWords(first, key);
+			new Cell(43).CopyStorageWords(second, key);
+			Array.Copy(second, 3, first, 3, 3);
+			var cell = new Cell(7);
+			Assert.Throws<TamperedException>(() => cell.RestoreStorageWords(first, key));
+			Assert.Equal(7UL, cell.Unprotect());
+
+			var wideFirst = new ulong[Cell128.WordCount];
+			var wideSecond = new ulong[Cell128.WordCount];
+			new Cell128(42, 3).CopyStorageWords(wideFirst, key);
+			new Cell128(42, 4).CopyStorageWords(wideSecond, key);
+			Array.Copy(wideSecond, 4, wideFirst, 4, 4);
+			var wide = new Cell128(7, 8);
+			Assert.Throws<TamperedException>(() => wide.RestoreStorageWords(wideFirst, key));
+			Assert.Equal((7UL, 8UL), wide.Unprotect());
+		}
+
+		[Fact]
+		public void RecoveryReplacesTheDamagedSalt()
+		{
+			ISecureSerialization value = new SecureInt(123);
+			var packed = value.SaveToSerialized();
+			packed[0] = packed[1] = 0;
+			value.LoadFromSerialized(packed);
+			Assert.Equal(123, ((SecureInt)value).Decrypted);
+			var healed = value.SaveToSerialized();
+			Assert.NotEqual(0U, healed[0] | healed[1]);
+			Assert.Equal(packed[6], healed[6]);
+			Assert.Equal(packed[7], healed[7]);
+		}
+
+		[Fact]
+		public void MissingBigIntegerArraysCannotHideAssignedStorage()
+		{
+			object box = new Numerics.SecureBigInteger(123);
+			const System.Reflection.BindingFlags flags =
+				System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+			foreach (var field in new[] { "_ciphers", "_ciphersB" })
+				box.GetType().GetField(field, flags)!.SetValue(box, null);
+			var value = (Numerics.SecureBigInteger)box;
+			Assert.False(value.IsUnset);
+			Assert.Throws<TamperedException>(() => value.Decrypted);
+			Assert.Throws<TamperedException>(() => ((ISecureSerialization)box).SaveToSerialized());
+			Assert.False(value.TryDecrypt(out _));
+		}
+
+		[Fact]
+		public void FailedMatrixLoadLeavesPreviousValueIntact()
+		{
+			CheckFailedLoad(
+				new Numerics.SecureMatrix3x2(System.Numerics.Matrix3x2.Identity),
+				new Numerics.SecureMatrix3x2(default(System.Numerics.Matrix3x2)),
+				16,
+				6
+			);
+			CheckFailedLoad(
+				new Numerics.SecureMatrix4x4(System.Numerics.Matrix4x4.Identity),
+				new Numerics.SecureMatrix4x4(default(System.Numerics.Matrix4x4)),
+				48,
+				8
+			);
+		}
+
+		private static void CheckFailedLoad<T>(T original, T incoming, int offset, int stride)
+			where T : struct, ISecureSerialization
+		{
+			uint[] packed = incoming.SaveToSerialized();
+			packed[offset + 2] ^= 1;
+			packed[offset + stride + 2] ^= 1;
+			ISecureSerialization target = original;
+			Assert.Throws<TamperedException>(() => target.LoadFromSerialized(packed));
+			Assert.Equal(original, (T)target);
+		}
+
+		[Theory]
+		[InlineData("a", "b")]
+		[InlineData("same long prefix A", "same long prefix B")]
+		public void ConflictingStringCopiesAreRejected(string first, string second) =>
+			CheckConflict(new SecureString(first), new SecureString(second));
+
+		[Fact]
+		public void ConflictingIntegerCopiesAreRejected() =>
+			CheckConflict(
+				new Numerics.SecureBigInteger(System.Numerics.BigInteger.One << 180),
+				new Numerics.SecureBigInteger((System.Numerics.BigInteger.One << 180) + 1)
+			);
+
+		private static void CheckConflict(ISecureSerialization first, ISecureSerialization second)
+		{
+			uint[] packed = first.SaveToSerialized();
+			int half = packed.Length / 2;
+			Array.Copy(
+				second.SaveToSerialized(),
+				packed.Length - half,
+				packed,
+				packed.Length - half,
+				half
+			);
+			Assert.Throws<TamperedException>(() => first.LoadFromSerialized(packed));
+		}
+
+		[Fact]
+		public void NonzeroReservedTagBitsDamageTheCopy()
+		{
+			CheckReserved(new SecureInt(123), 5, 11);
+			CheckReserved(new SecureGuid(Guid.NewGuid()), 7, 15);
+			CheckReserved(new Numerics.SecureBigInteger(123), 5, 19);
+		}
+
+		private static void CheckReserved(ISecureSerialization value, int primary, int backup)
+		{
+			uint[] packed = value.SaveToSerialized();
+			packed[primary] ^= 1;
+			value.LoadFromSerialized(packed);
+			packed[backup] ^= 1;
+			Assert.Throws<TamperedException>(() => value.LoadFromSerialized(packed));
+		}
+
 		private static uint[] Export(Cell cell)
 		{
 			Span<ulong> words = stackalloc ulong[Cell.WordCount];

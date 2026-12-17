@@ -349,18 +349,20 @@ namespace SecureValue
 			bool okB = TryStorageCopy(src, 4, ks, out ulong bLo, out ulong bHi);
 			if (okA && okB)
 			{
+				if (aLo != bLo || aHi != bHi)
+					Vault.ThrowTampered();
 				SealBoth(aLo, aHi, src[0], src[4]);
 				return;
 			}
 			if (okA)
 			{
-				SealBoth(aLo, aHi, src[0], src[4]);
+				SealBoth(aLo, aHi, src[0], Vault.RandomSalt());
 				TamperingNotifier.Raise();
 				return;
 			}
 			if (okB)
 			{
-				SealBoth(bLo, bHi, src[0], src[4]);
+				SealBoth(bLo, bHi, Vault.RandomSalt(), src[4]);
 				TamperingNotifier.Raise();
 				return;
 			}
@@ -378,7 +380,7 @@ namespace SecureValue
 			ulong salt = src[offset];
 			ulong cLo = src[offset + 1];
 			ulong cHi = src[offset + 2];
-			uint tag = (uint)src[offset + 3];
+			ulong tag = src[offset + 3];
 			if (salt == 0UL && cLo == 0UL && cHi == 0UL && tag == 0U)
 			{
 				lo = 0UL;

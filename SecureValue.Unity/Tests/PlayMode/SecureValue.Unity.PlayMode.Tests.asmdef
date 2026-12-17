@@ -1,0 +1,7 @@
+{
+    "name": "SecureValue.Unity.PlayMode.Tests",
+    "rootNamespace": "SecureValue.Unity.Tests",
+    "references": ["SecureValue"],
+    "autoReferenced": false,
+    "optionalUnityReferences": ["TestAssemblies"]
+}
