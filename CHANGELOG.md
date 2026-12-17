@@ -1,3 +1,9 @@
+## [v3.2.0](https://github.com/kdserra/SecureValue/compare/v3.1.5...v3.2.0) (2026-12-17)
+
+### Features
+
+* standardize versioning ([969aeb2](https://github.com/kdserra/SecureValue/commit/969aeb2440823d41f675412486cd50c7a570e033))
+
 ## [v3.1.5](https://github.com/kdserra/SecureValue/compare/v3.1.4...v3.1.5) (2026-12-17)
 
 ### Bug Fixes
