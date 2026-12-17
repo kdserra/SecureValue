@@ -28,7 +28,7 @@
   |---|---:|---:|---:|
   | WriteInt | 64.6 ns | 64.0 ns | 0.9% |
   | ReadInt | 23.5 ns | 21.3 ns | **9.4%** |
-  | WriteFloat | 67.1 ns | 68.7 ns | âˆ’2.4% |
+  | WriteFloat | 67.1 ns | 68.7 ns | 2.4% |
   | ReadFloat | 39.5 ns | 35.9 ns | **9.1%** |
   | WriteString | 826.3 ns | 709.7 ns | **14.1%** |
   | ReadString | 467.8 ns | 431.3 ns | **7.8%** |
