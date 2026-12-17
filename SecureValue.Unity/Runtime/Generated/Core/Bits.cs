@@ -12,6 +12,21 @@ namespace SecureValue
 	/// <summary>Bit-packing helpers converting wrapped types to/from 64-bit payloads.</summary>
 	internal static class Bits
 	{
+#if UNITY_EDITOR
+		// Mono does not consistently inline Int32BitsToSingle in the Editor.
+		[System.Runtime.InteropServices.StructLayout(
+			System.Runtime.InteropServices.LayoutKind.Explicit
+		)]
+		private struct FloatBits
+		{
+			[System.Runtime.InteropServices.FieldOffset(0)]
+			internal int I;
+
+			[System.Runtime.InteropServices.FieldOffset(0)]
+			internal float F;
+		}
+#endif
+
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		internal static ulong From(bool v) => v ? 1UL : 0UL;
 
@@ -83,7 +98,12 @@ namespace SecureValue
 		internal static ulong From(float v) => (ulong)BitConverter.SingleToInt32Bits(v);
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		internal static float ToFloat(ulong v) => BitConverter.Int32BitsToSingle(unchecked((int)v));
+		internal static float ToFloat(ulong v) =>
+#if UNITY_EDITOR
+			(new FloatBits { I = unchecked((int)v) }).F;
+#else
+			BitConverter.Int32BitsToSingle(unchecked((int)v));
+#endif
 
 		/// <summary>
 		/// Bitwise OR with BCL sign-extension semantics.

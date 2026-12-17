@@ -34,14 +34,14 @@ namespace SecureValue
 			// would seal to identical ciphertext).
 #if UNITY_5_3_OR_NEWER
 			Vault.RandomSaltPair(out _salt, out _saltB);
-			(_cipher, _tag) = Vault.Seal(plain, _salt);
+			BlockCipher.Seal(plain, _salt, Keys.ProcessSet, out _cipher, out _tag);
 #else
 			// Interleaving the draws and seals schedules better on the .NET JIT.
 			_salt = Vault.RandomSalt();
-			(_cipher, _tag) = Vault.Seal(plain, _salt);
+			BlockCipher.Seal(plain, _salt, Keys.ProcessSet, out _cipher, out _tag);
 			_saltB = Vault.RandomSalt();
 #endif
-			(_cipherB, _tagB) = Vault.Seal(plain, _saltB);
+			BlockCipher.Seal(plain, _saltB, Keys.ProcessSet, out _cipherB, out _tagB);
 		}
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -58,23 +58,27 @@ namespace SecureValue
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public ulong Unprotect()
 		{
-			KeySet primary = Vault.DeriveProcessKeys(_salt);
-			bool okA = TagMatches(_salt, _cipher, _tag, primary.K3);
+			if (IsUnset)
+				return 0UL;
+			Keys.Derive(
+				_salt,
+				Keys.ProcessSet,
+				out ulong k0,
+				out ulong k1,
+				out ulong k2,
+				out ulong k3
+			);
+			bool okA = TagMatches(_salt, _cipher, _tag, k3);
 			bool okB = TagMatches(_saltB, _cipherB, _tagB, Vault.DeriveProcessTagKey(_saltB));
 			if (okA && okB)
 			{
-				return BlockCipher.DecryptCore(_cipher, primary);
+				return BlockCipher.DecryptCore(_cipher, k0, k1, k2, k3);
 			}
-			return Recover(okA, okB, primary);
+			return Recover(okA, okB, new KeySet(k0, k1, k2, k3));
 		}
 
 		private ulong Recover(bool okA, bool okB, in KeySet primary)
 		{
-			if (!okA && !okB && IsUnset)
-			{
-				// Never assigned: reads default.
-				return 0UL;
-			}
 			if (okA)
 			{
 				ulong plain = BlockCipher.DecryptCore(_cipher, primary);
@@ -107,24 +111,31 @@ namespace SecureValue
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public bool TryUnprotect(out ulong plain)
 		{
-			KeySet primary = Vault.DeriveProcessKeys(_salt);
-			bool okA = TagMatches(_salt, _cipher, _tag, primary.K3);
-			bool okB = TagMatches(_saltB, _cipherB, _tagB, Vault.DeriveProcessTagKey(_saltB));
-			if (okA && okB)
-			{
-				plain = BlockCipher.DecryptCore(_cipher, primary);
-				return true;
-			}
-			return TryRecover(okA, okB, primary, out plain);
-		}
-
-		private bool TryRecover(bool okA, bool okB, in KeySet primary, out ulong plain)
-		{
-			if (!okA && !okB && IsUnset)
+			if (IsUnset)
 			{
 				plain = 0UL;
 				return false;
 			}
+			Keys.Derive(
+				_salt,
+				Keys.ProcessSet,
+				out ulong k0,
+				out ulong k1,
+				out ulong k2,
+				out ulong k3
+			);
+			bool okA = TagMatches(_salt, _cipher, _tag, k3);
+			bool okB = TagMatches(_saltB, _cipherB, _tagB, Vault.DeriveProcessTagKey(_saltB));
+			if (okA && okB)
+			{
+				plain = BlockCipher.DecryptCore(_cipher, k0, k1, k2, k3);
+				return true;
+			}
+			return TryRecover(okA, okB, new KeySet(k0, k1, k2, k3), out plain);
+		}
+
+		private bool TryRecover(bool okA, bool okB, in KeySet primary, out ulong plain)
+		{
 			if (okA || okB)
 			{
 				plain = okA
@@ -185,6 +196,7 @@ namespace SecureValue
 		internal bool IsUnset
 		{
 			[MethodImpl(MethodImplOptions.AggressiveInlining)]
+#if UNITY_5_3_OR_NEWER
 			get =>
 				_salt == 0UL
 				&& _cipher == 0UL
@@ -192,6 +204,10 @@ namespace SecureValue
 				&& _saltB == 0UL
 				&& _cipherB == 0UL
 				&& _tagB == 0U;
+#else
+			// Keep the usual nonzero salt check cheap and fold the remaining zero checks.
+			get => _salt == 0UL && (_cipher | _tag | _saltB | _cipherB | _tagB) == 0UL;
+#endif
 		}
 
 		/// <summary>Exports the raw cell words (salt, cipher, tag, backup salt, cipher, tag).</summary>
@@ -309,7 +325,7 @@ namespace SecureValue
 		private void SealBoth(ulong plain, ulong saltA, ulong saltB)
 		{
 			_salt = saltA;
-			(_cipher, _tag) = Vault.Seal(plain, _salt);
+			BlockCipher.Seal(plain, _salt, Keys.ProcessSet, out _cipher, out _tag);
 			_saltB = saltB;
 			(_cipherB, _tagB) = Vault.Seal(plain, _saltB);
 		}

@@ -23,10 +23,12 @@ namespace SecureValue.Unity
 		public SecureMatrix4x4(Matrix4x4 m)
 		{
 			_serialized = default;
-			_cellA = new Cell128(W(m.m00, m.m01), W(m.m02, m.m03));
-			_cellB = new Cell128(W(m.m10, m.m11), W(m.m12, m.m13));
-			_cellC = new Cell128(W(m.m20, m.m21), W(m.m22, m.m23));
-			_cellD = new Cell128(W(m.m30, m.m31), W(m.m32, m.m33));
+			Span<ulong> salts = stackalloc ulong[8];
+			Prng.NextEight(salts);
+			_cellA = new Cell128(W(m.m00, m.m01), W(m.m02, m.m03), salts[0], salts[1]);
+			_cellB = new Cell128(W(m.m10, m.m11), W(m.m12, m.m13), salts[2], salts[3]);
+			_cellC = new Cell128(W(m.m20, m.m21), W(m.m22, m.m23), salts[4], salts[5]);
+			_cellD = new Cell128(W(m.m30, m.m31), W(m.m32, m.m33), salts[6], salts[7]);
 		}
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]

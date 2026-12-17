@@ -19,6 +19,21 @@ namespace SecureValue.Unity.Tests
 	/// </summary>
 	public class ExtremeValueTests
 	{
+		[Test]
+		public void FloatPreservesSignedZeroSubnormalsAndNanPayloads()
+		{
+			foreach (
+				int bits in new[] { 0, int.MinValue, 1, -1, 0x7fc01234, unchecked((int)0xffc05678) }
+			)
+			{
+				float value = BitConverter.Int32BitsToSingle(bits);
+				SecureFloat secured = value;
+				Assert.AreEqual(bits, BitConverter.SingleToInt32Bits(secured.Decrypted));
+				Assert.IsTrue(secured.TryDecrypt(out float decoded));
+				Assert.AreEqual(bits, BitConverter.SingleToInt32Bits(decoded));
+			}
+		}
+
 		[TestCase(false)]
 		[TestCase(true)]
 		public void Bool_Extremes_RoundTrip(bool value)

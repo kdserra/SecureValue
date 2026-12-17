@@ -48,7 +48,7 @@ foreach (WrapperSpec spec in Spec.All)
 
 			break;
 		case WrapperKind.String:
-			// Concat only: ==/!= are covered by (P,P) plus conversions.
+			Singles.EmitInlineStringWords(members);
 			Singles.EmitStringConcat(members, spec.SecureName);
 			break;
 		case WrapperKind.DateTime:

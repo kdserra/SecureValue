@@ -73,13 +73,27 @@ namespace SecureValue
 		/// Derives per-operation subkeys from a salt in one pass, shared by cipher and MAC.
 		/// </summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		internal static KeySet Derive(ulong salt, in KeySet ks) =>
-			new KeySet(
-				Mixing.SplitMix(salt ^ ks.K0),
-				Mixing.SplitMix(salt ^ ks.K1),
-				Mixing.SplitMix(salt ^ ks.K2),
-				Mixing.SplitMix(salt ^ ks.K3)
-			);
+		internal static void Derive(
+			ulong salt,
+			in KeySet ks,
+			out ulong k0,
+			out ulong k1,
+			out ulong k2,
+			out ulong k3
+		)
+		{
+			k0 = Mixing.SplitMix(salt ^ ks.K0);
+			k1 = Mixing.SplitMix(salt ^ ks.K1);
+			k2 = Mixing.SplitMix(salt ^ ks.K2);
+			k3 = Mixing.SplitMix(salt ^ ks.K3);
+		}
+
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		internal static KeySet Derive(ulong salt, in KeySet ks)
+		{
+			Derive(salt, ks, out ulong k0, out ulong k1, out ulong k2, out ulong k3);
+			return new KeySet(k0, k1, k2, k3);
+		}
 
 		/// <summary>Generates a fresh unique storage key from the CSPRNG (serialize path only).</summary>
 		internal static KeySet NewStorageKey()

@@ -24,6 +24,38 @@ namespace SecureValue.Tests
 
 		private const BindingFlags Flags = BindingFlags.NonPublic | BindingFlags.Instance;
 
+		[Theory]
+		[InlineData(1)]
+		[InlineData(16)]
+		[InlineData(17)]
+		[InlineData(257)]
+		public void EqualityChecksBothCopiesBeforeReportingMismatch(int length)
+		{
+			SecureString left = new string('a', length);
+			object right = new SecureString(new string('b', length));
+			SetField(right, "_tag", (uint)GetField(right, "_tag") ^ 1U);
+			SetField(right, "_tagB", (uint)GetField(right, "_tagB") ^ 1U);
+			Assert.Throws<TamperedException>(() => left.Equals((SecureString)right));
+			Assert.Throws<TamperedException>(() =>
+				((SecureString)right).SequenceEqual("different")
+			);
+		}
+
+		[Fact]
+		public void UnequalCipherLengthsStillRecoverFromTheValidCopy()
+		{
+			string text = new string('a', 33);
+			foreach (string field in new[] { "_ciphers", "_ciphersB" })
+			{
+				object boxed = new SecureString(text);
+				SetField(boxed, field, new ulong[1]);
+				SecureString value = (SecureString)boxed;
+				Assert.Equal(text, value.Decrypted);
+				Assert.True(value.Equals(new SecureString(text)));
+				Assert.Equal(9, StringArray(value, field).Length);
+			}
+		}
+
 		// Cell words: [salt, cipher, tag, saltB, cipherB, tagB].
 		// Cell128 words: [salt, cipherLo, cipherHi, tag, saltB, cipherLoB, cipherHiB, tagB].
 		// Tag words pack a uint; every other word is a full ulong.

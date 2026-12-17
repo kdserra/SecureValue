@@ -34,9 +34,33 @@ namespace SecureValue
 			// One shared salt links each pair; the tag covers both halves.
 			// The two copies get independent salts (see Cell: shared salt is a
 			// single point of failure).
-			Vault.RandomSaltPair(out _salt, out _saltB);
-			(_cipherLo, _cipherHi, _tag) = Vault.Seal128(lo, hi, _salt);
-			(_cipherLoB, _cipherHiB, _tagB) = Vault.Seal128(lo, hi, _saltB);
+			Vault.RandomSaltPair(out ulong salt, out ulong backup);
+			this = new Cell128(lo, hi, salt, backup);
+		}
+
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		internal Cell128(ulong lo, ulong hi, ulong salt, ulong backup)
+		{
+			_salt = salt;
+			_saltB = backup;
+			BlockCipher.Seal128(
+				lo,
+				hi,
+				_salt,
+				Keys.ProcessSet,
+				out _cipherLo,
+				out _cipherHi,
+				out _tag
+			);
+			BlockCipher.Seal128(
+				lo,
+				hi,
+				_saltB,
+				Keys.ProcessSet,
+				out _cipherLoB,
+				out _cipherHiB,
+				out _tagB
+			);
 		}
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]

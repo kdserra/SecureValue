@@ -32,10 +32,12 @@ namespace SecureValue.Numerics
 #if UNITY_5_3_OR_NEWER
 			_serialized = default;
 #endif
-			_cellA = new Cell128(W(m.M11, m.M12), W(m.M13, m.M14));
-			_cellB = new Cell128(W(m.M21, m.M22), W(m.M23, m.M24));
-			_cellC = new Cell128(W(m.M31, m.M32), W(m.M33, m.M34));
-			_cellD = new Cell128(W(m.M41, m.M42), W(m.M43, m.M44));
+			Span<ulong> salts = stackalloc ulong[8];
+			Prng.NextEight(salts);
+			_cellA = new Cell128(W(m.M11, m.M12), W(m.M13, m.M14), salts[0], salts[1]);
+			_cellB = new Cell128(W(m.M21, m.M22), W(m.M23, m.M24), salts[2], salts[3]);
+			_cellC = new Cell128(W(m.M31, m.M32), W(m.M33, m.M34), salts[4], salts[5]);
+			_cellD = new Cell128(W(m.M41, m.M42), W(m.M43, m.M44), salts[6], salts[7]);
 		}
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]

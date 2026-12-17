@@ -1,8 +1,6 @@
 #nullable enable
 using System;
-using System.Buffers;
-using System.Runtime.InteropServices;
-using System.Security.Cryptography;
+using System.Runtime.CompilerServices;
 
 namespace SecureValue
 {
@@ -40,41 +38,39 @@ namespace SecureValue
 			int? stringLength = null
 		)
 		{
-			int count = ciphers.Length + 2 + KeySet.WordCount;
-			ulong[]? rented = null;
-			Span<ulong> words =
-				count <= 128
-					? stackalloc ulong[count]
-					: (rented = ArrayPool<ulong>.Shared.Rent(count)).AsSpan(0, count);
-			try
+			KeySet saveKey = Vault.NewStorageKey();
+			KeySet storageKeys = Keys.Derive(salt, saveKey);
+			WriteWord(destination, 0, salt);
+			// Feed exactly the original tag input: ciphertext, a zero slot and
+			// the four storage key words. The destination may start on an odd uint.
+			ulong acc = storageKeys.K0;
+			for (int i = 0; i < ciphers.Length; i++)
 			{
-				KeySet saveKey = Vault.NewStorageKey();
-				KeySet storageKeys = Keys.Derive(salt, saveKey);
-				words[0] = salt;
-				for (int i = 0; i < ciphers.Length; i++)
-					words[i + 1] = Vault.SealWord(
-						Vault.OpenWord(ciphers[i], processKeys),
-						storageKeys
-					);
+				ulong cipher = Vault.SealWord(Vault.OpenWord(ciphers[i], processKeys), storageKeys);
+				WriteWord(destination, i + 1, cipher);
+				acc = Mac.Append(acc, cipher, i, storageKeys.K3);
+			}
+			int count = ciphers.Length;
+			acc = Mac.Append(acc, 0, count, storageKeys.K3);
+			Span<ulong> keyWords = stackalloc ulong[KeySet.WordCount];
+			saveKey.CopyTo(keyWords);
+			for (int i = 0; i < keyWords.Length; i++)
+			{
+				WriteWord(destination, count + 2 + i, keyWords[i]);
+				acc = Mac.Append(acc, keyWords[i], count + 1 + i, storageKeys.K3);
+			}
+			uint tag = Mac.Finish(acc, storageKeys.K3);
+			destination[2 * (count + 1)] = tag;
+			destination[2 * (count + 1) + 1] = stringLength.HasValue
+				? LengthTag(stringLength.Value, tag, storageKeys)
+				: 0;
+		}
 
-				// Authenticate the key words and a zero tag slot in the original order.
-				int tagIndex = ciphers.Length + 1;
-				words[tagIndex] = 0;
-				saveKey.CopyTo(words.Slice(tagIndex + 1));
-				uint tag = Vault.ComputeTag(words.Slice(1), storageKeys);
-				words[tagIndex] = tag;
-				if (stringLength.HasValue)
-					words[tagIndex] |= (ulong)LengthTag(stringLength.Value, tag, storageKeys) << 32;
-				PackInto(words, destination);
-			}
-			finally
-			{
-				if (rented != null)
-				{
-					CryptographicOperations.ZeroMemory(MemoryMarshal.AsBytes(words));
-					ArrayPool<ulong>.Shared.Return(rented);
-				}
-			}
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		private static void WriteWord(Span<uint> dest, int index, ulong value)
+		{
+			dest[2 * index] = (uint)value;
+			dest[2 * index + 1] = (uint)(value >> 32);
 		}
 
 		internal static uint LengthTag(int length, uint storageTag, in KeySet keys) =>

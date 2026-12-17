@@ -20,6 +20,51 @@ namespace SecureValue
 			ISpanParsable<SecureString>
 #endif
 	{
+		private const int InlineCapacity = 16;
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		private void SealInlinePair(ReadOnlySpan<char> value)
+		{
+			KeySet a = Vault.DeriveProcessKeys(_salt);
+			KeySet b = Vault.DeriveProcessKeys(_saltB);
+			if (_length > 0)
+				SealInlineWord(ReadWord(value, 0), 0, a, b, out _w0, out _w0B);
+			if (_length > 4)
+				SealInlineWord(ReadWord(value, 4), 1, a, b, out _w1, out _w1B);
+			if (_length > 8)
+				SealInlineWord(ReadWord(value, 8), 2, a, b, out _w2, out _w2B);
+			if (_length > 12)
+				SealInlineWord(ReadWord(value, 12), 3, a, b, out _w3, out _w3B);
+			InlineTags(a, b.K0, b.K3, out _tag, out _tagB);
+		}
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		private void InlineTags(in KeySet primary, ulong k0, ulong k3, out uint first, out uint second)
+		{
+			ulong a = Mac.TagMix(primary.K0 ^ (ulong)_length, primary.K3);
+			ulong b = Mac.TagMix(k0 ^ (ulong)_length, k3);
+			if (_length > 0)
+			{
+				a = Mac.Append(a, _w0, 1, primary.K3);
+				b = Mac.Append(b, _w0B, 1, k3);
+			}
+			if (_length > 4)
+			{
+				a = Mac.Append(a, _w1, 2, primary.K3);
+				b = Mac.Append(b, _w1B, 2, k3);
+			}
+			if (_length > 8)
+			{
+				a = Mac.Append(a, _w2, 3, primary.K3);
+				b = Mac.Append(b, _w2B, 3, k3);
+			}
+			if (_length > 12)
+			{
+				a = Mac.Append(a, _w3, 4, primary.K3);
+				b = Mac.Append(b, _w3B, 4, k3);
+			}
+			first = Mac.Finish(a, primary.K3);
+			second = Mac.Finish(b, k3);
+		}
+
 		/// <summary>Concatenates a secured string value and a plain string.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static SecureString operator +(SecureString a, string b)

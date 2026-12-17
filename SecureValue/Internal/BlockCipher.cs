@@ -76,26 +76,41 @@ namespace SecureValue
 		/// <summary>Encrypts one word with already-derived subkeys (no derivation).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		internal static ulong EncryptCore(ulong plain, in KeySet rk) =>
-			FinalMix(FeistelEncrypt(plain, rk.K0, rk.K1, rk.K2, rk.K3), rk.K0, rk.K1, rk.K2, rk.K3);
+			EncryptCore(plain, rk.K0, rk.K1, rk.K2, rk.K3);
 
-		/// <summary>Decrypts one word with already-derived subkeys (no derivation, no tag check).</summary>
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		private static ulong EncryptCore(ulong plain, ulong k0, ulong k1, ulong k2, ulong k3) =>
+			FinalMix(FeistelEncrypt(plain, k0, k1, k2, k3), k0, k1, k2, k3);
+
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		internal static ulong DecryptCore(ulong cipher, in KeySet rk) =>
-			FeistelDecrypt(
-				FinalUnmix(cipher, rk.K0, rk.K1, rk.K2, rk.K3),
-				rk.K0,
-				rk.K1,
-				rk.K2,
-				rk.K3
-			);
+			DecryptCore(cipher, rk.K0, rk.K1, rk.K2, rk.K3);
+
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		internal static ulong DecryptCore(ulong cipher, ulong k0, ulong k1, ulong k2, ulong k3) =>
+			FeistelDecrypt(FinalUnmix(cipher, k0, k1, k2, k3), k0, k1, k2, k3);
+
+		// Avoid passing two intermediate structs through the hot write path.
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		internal static void Seal(
+			ulong plain,
+			ulong salt,
+			in KeySet ks,
+			out ulong cipher,
+			out uint tag
+		)
+		{
+			Keys.Derive(salt, ks, out ulong k0, out ulong k1, out ulong k2, out ulong k3);
+			cipher = EncryptCore(plain, k0, k1, k2, k3);
+			tag = Mac.ComputeTag(cipher, k3);
+		}
 
 		/// <summary>Seals one word: single derivation, encrypt plus MAC tag.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		internal static (ulong Cipher, uint Tag) Seal(ulong plain, ulong salt, in KeySet ks)
 		{
-			KeySet rk = Keys.Derive(salt, ks);
-			ulong cipher = EncryptCore(plain, rk);
-			return (cipher, Mac.ComputeTag(cipher, rk));
+			Seal(plain, salt, ks, out ulong cipher, out uint tag);
+			return (cipher, tag);
 		}
 
 		/// <summary>
@@ -132,11 +147,26 @@ namespace SecureValue
 			in KeySet ks
 		)
 		{
-			KeySet rk = Keys.Derive(salt, ks);
-			ulong cLo = EncryptCore(lo, rk);
+			Seal128(lo, hi, salt, ks, out ulong a, out ulong b, out uint tag);
+			return (a, b, tag);
+		}
+
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		internal static void Seal128(
+			ulong lo,
+			ulong hi,
+			ulong salt,
+			in KeySet ks,
+			out ulong cLo,
+			out ulong cHi,
+			out uint tag
+		)
+		{
+			Keys.Derive(salt, ks, out ulong k0, out ulong k1, out ulong k2, out ulong k3);
+			cLo = EncryptCore(lo, k0, k1, k2, k3);
 			KeySet rkHi = Keys.Derive(salt ^ Mixing.SplitMix(cLo ^ ks.K1), ks);
-			ulong cHi = EncryptCore(hi, rkHi);
-			return (cLo, cHi, Mac.ComputeTag(cLo, cHi, rk));
+			cHi = EncryptCore(hi, rkHi);
+			tag = Mac.ComputeTag(cLo, cHi, k3);
 		}
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]

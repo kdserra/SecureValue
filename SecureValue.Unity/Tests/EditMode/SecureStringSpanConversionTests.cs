@@ -14,6 +14,27 @@ namespace SecureValue.Unity.Tests
 	public class SecureStringSpanConversionTests
 	{
 		[Test]
+		public void IndependentCopiesCompareEveryUtf16Lane()
+		{
+			for (int length = 1; length <= 33; length++)
+			{
+				var chars = new char[length];
+				for (int i = 0; i < length; i++)
+					chars[i] = unchecked((char)(i * 43117));
+				SecureString left = new string(chars);
+				Assert.IsTrue(left.Equals(new SecureString(new string(chars))));
+				Assert.IsTrue(left.SequenceEqual(chars.AsSpan()));
+				for (int i = 0; i < length; i++)
+				{
+					chars[i] ^= (char)0x8000;
+					Assert.IsFalse(left.Equals(new SecureString(new string(chars))));
+					Assert.IsFalse(left.SequenceEqual(chars.AsSpan()));
+					chars[i] ^= (char)0x8000;
+				}
+			}
+		}
+
+		[Test]
 		public void OffsetSlicesPreserveUtf16TailAndDestinationGuards()
 		{
 			var input = new char[521];

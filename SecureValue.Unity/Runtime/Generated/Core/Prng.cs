@@ -71,8 +71,18 @@ namespace SecureValue
 		internal static void NextPair(out ulong first, out ulong second)
 		{
 			EnsureReady();
-			first = t_state.Next();
-			second = t_state.Next();
+			ref State state = ref t_state;
+			first = state.Next();
+			second = state.Next();
+		}
+
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		internal static void NextEight(Span<ulong> salts)
+		{
+			EnsureReady();
+			ref State state = ref t_state;
+			for (int i = 0; i < 8; i++)
+				salts[i] = state.Next();
 		}
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]

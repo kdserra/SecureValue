@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Buffers;
 using System.Buffers.Binary;
 using System.Globalization;
 using System.Numerics;
@@ -207,8 +208,18 @@ namespace SecureValue.Numerics
 			try
 			{
 				WritePadded(value, bytes);
-				(_ciphers, _tag) = SealBytes(bytes, _salt);
-				(_ciphersB, _tagB) = SealBytes(bytes, _saltB);
+				int count = bytes.Length / 8;
+				_ciphers = new ulong[count];
+				_ciphersB = new ulong[count];
+				KeySet a = Vault.DeriveProcessKeys(_salt);
+				KeySet b = Vault.DeriveProcessKeys(_saltB);
+				for (int i = 0; i < count; i++)
+				{
+					ulong word = BinaryPrimitives.ReadUInt64LittleEndian(bytes.Slice(i * 8));
+					_ciphers[i] = Vault.SealWord(word ^ Vault.MixStream(_salt, (ulong)i), a);
+					_ciphersB[i] = Vault.SealWord(word ^ Vault.MixStream(_saltB, (ulong)i), b);
+				}
+				Mac.ComputePair(_ciphers, _ciphersB, a.K0, b.K0, a.K3, b.K3, out _tag, out _tagB);
 			}
 			finally
 			{
@@ -264,13 +275,27 @@ namespace SecureValue.Numerics
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		private static BigInteger Decode(ulong salt, ulong[] ciphers, in KeySet rk)
 		{
-			byte[] bytes = new byte[ciphers.Length * 8];
-			for (int i = 0; i < ciphers.Length; i++)
+			int size = checked(ciphers.Length * 8);
+			byte[]? rented = null;
+			Span<byte> bytes =
+				size <= 256
+					? stackalloc byte[size]
+					: (rented = ArrayPool<byte>.Shared.Rent(size)).AsSpan(0, size);
+			try
 			{
-				ulong w = Vault.OpenWord(ciphers[i], rk) ^ Vault.MixStream(salt, (ulong)i);
-				BinaryPrimitives.WriteUInt64LittleEndian(bytes.AsSpan(i * 8), w);
+				for (int i = 0; i < ciphers.Length; i++)
+				{
+					ulong w = Vault.OpenWord(ciphers[i], rk) ^ Vault.MixStream(salt, (ulong)i);
+					BinaryPrimitives.WriteUInt64LittleEndian(bytes.Slice(i * 8), w);
+				}
+				return new BigInteger(bytes);
 			}
-			return new BigInteger(bytes);
+			finally
+			{
+				CryptographicOperations.ZeroMemory(bytes);
+				if (rented != null)
+					ArrayPool<byte>.Shared.Return(rented);
+			}
 		}
 
 		/// <summary>Gets the decrypted plain value. Zero when never assigned.</summary>
@@ -283,14 +308,13 @@ namespace SecureValue.Numerics
 				{
 					return default;
 				}
-				bool okA = Verify(_ciphers, _salt, _tag, out KeySet rkA);
-				bool okB = Verify(_ciphersB, _saltB, _tagB, out KeySet rkB);
+				VerifyStores(out KeySet rkA, out bool okA, out bool okB);
 				if (okA && okB)
 				{
 					return Decode(_salt, _ciphers!, rkA);
 				}
 				if (okA || okB)
-					return Recover(okA, rkA, rkB);
+					return Recover(okA, rkA);
 				Vault.ThrowTampered();
 				return default;
 			}
@@ -305,8 +329,7 @@ namespace SecureValue.Numerics
 				value = default;
 				return false;
 			}
-			bool okA = Verify(_ciphers, _salt, _tag, out KeySet rkA);
-			bool okB = Verify(_ciphersB, _saltB, _tagB, out KeySet rkB);
+			VerifyStores(out KeySet rkA, out bool okA, out bool okB);
 			if (okA && okB)
 			{
 				value = Decode(_salt, _ciphers!, rkA);
@@ -314,7 +337,7 @@ namespace SecureValue.Numerics
 			}
 			if (okA || okB)
 			{
-				value = Recover(okA, rkA, rkB);
+				value = Recover(okA, rkA);
 				return true;
 			}
 			TamperingNotifier.Raise();
@@ -322,11 +345,35 @@ namespace SecureValue.Numerics
 			return false;
 		}
 
-		private BigInteger Recover(bool primaryValid, in KeySet keysA, in KeySet keysB)
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		private void VerifyStores(out KeySet primary, out bool okA, out bool okB)
+		{
+			if (_ciphers == null || _ciphersB == null || _ciphers.Length != _ciphersB.Length)
+			{
+				okA = Verify(_ciphers, _salt, _tag, out primary);
+				okB = Verify(_ciphersB, _saltB, _tagB, out _);
+				return;
+			}
+			primary = Vault.DeriveProcessKeys(_salt);
+			Mac.ComputePair(
+				_ciphers,
+				_ciphersB,
+				primary.K0,
+				Mixing.SplitMix(_saltB ^ Keys.K0),
+				primary.K3,
+				Vault.DeriveProcessTagKey(_saltB),
+				out uint a,
+				out uint b
+			);
+			okA = a == _tag;
+			okB = b == _tagB;
+		}
+
+		private BigInteger Recover(bool primaryValid, in KeySet keysA)
 		{
 			BigInteger recovered = primaryValid
 				? Decode(_salt, _ciphers!, keysA)
-				: Decode(_saltB, _ciphersB!, keysB);
+				: Decode(_saltB, _ciphersB!, Vault.DeriveProcessKeys(_saltB));
 			if (primaryValid)
 			{
 				_saltB = Vault.RandomSalt();

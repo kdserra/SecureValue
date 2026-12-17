@@ -15,6 +15,42 @@ internal static class Singles
 
 	private static string Doc(string text) => "\t\t/// <summary>" + text + "</summary>\n";
 
+	// Generate both field walks from the same layout. Stream masks start at
+	// index zero, while the inline MAC already consumed the length at zero.
+	public static void EmitInlineStringWords(StringBuilder sb)
+	{
+		const int words = 4;
+		const int charsPerWord = 4;
+		sb.Append($"\t\tprivate const int InlineCapacity = {words * charsPerWord};\n");
+		sb.Append(Inline);
+		sb.Append("\t\tprivate void SealInlinePair(ReadOnlySpan<char> value)\n\t\t{\n");
+		sb.Append("\t\t\tKeySet a = Vault.DeriveProcessKeys(_salt);\n");
+		sb.Append("\t\t\tKeySet b = Vault.DeriveProcessKeys(_saltB);\n");
+		for (int i = 0; i < words; i++)
+		{
+			int offset = i * charsPerWord;
+			sb.Append($"\t\t\tif (_length > {offset})\n");
+			sb.Append(
+				$"\t\t\t\tSealInlineWord(ReadWord(value, {offset}), {i}, a, b, out _w{i}, out _w{i}B);\n"
+			);
+		}
+		sb.Append("\t\t\tInlineTags(a, b.K0, b.K3, out _tag, out _tagB);\n\t\t}\n");
+		sb.Append(Inline);
+		sb.Append(
+			"\t\tprivate void InlineTags(in KeySet primary, ulong k0, ulong k3, out uint first, out uint second)\n\t\t{\n"
+		);
+		sb.Append("\t\t\tulong a = Mac.TagMix(primary.K0 ^ (ulong)_length, primary.K3);\n");
+		sb.Append("\t\t\tulong b = Mac.TagMix(k0 ^ (ulong)_length, k3);\n");
+		for (int i = 0; i < words; i++)
+		{
+			sb.Append($"\t\t\tif (_length > {i * charsPerWord})\n\t\t\t{{\n");
+			sb.Append($"\t\t\t\ta = Mac.Append(a, _w{i}, {i + 1}, primary.K3);\n");
+			sb.Append($"\t\t\t\tb = Mac.Append(b, _w{i}B, {i + 1}, k3);\n\t\t\t}}\n");
+		}
+		sb.Append("\t\t\tfirst = Mac.Finish(a, primary.K3);\n");
+		sb.Append("\t\t\tsecond = Mac.Finish(b, k3);\n\t\t}\n");
+	}
+
 	/// <summary>Plain-side signature type (oblivious: no '?' even for string).</summary>
 	private static string Plain(string primitive) => primitive;
 
