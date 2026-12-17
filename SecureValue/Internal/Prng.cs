@@ -58,13 +58,26 @@ namespace SecureValue
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		internal static ulong Next()
 		{
+			EnsureReady();
+			return t_state.Next();
+		}
+
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		internal static void NextPair(out ulong first, out ulong second)
+		{
+			EnsureReady();
+			first = t_state.Next();
+			second = t_state.Next();
+		}
+
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		private static void EnsureReady()
+		{
 			if (!t_ready)
 			{
 				t_state = Create();
 				t_ready = true;
 			}
-			// Mutable struct in a static field: advances in place, no copies.
-			return t_state.Next();
 		}
 
 		private static State Create()

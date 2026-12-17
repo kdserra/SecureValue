@@ -34,7 +34,8 @@ internal static class Interfaces
 		sb.Append($"\t\tbool IEquatable<{primitive}>.Equals({primitive} other) =>\n");
 		if (primitive == "string")
 		{
-			sb.Append("\t\t\tstring.Equals(Decrypted, other, System.StringComparison.Ordinal);\n");
+			// Always authenticate the wrapper, even when the other operand is null.
+			sb.Append("\t\t\tSequenceEqual(other.AsSpan()) && other != null;\n");
 		}
 		else
 		{

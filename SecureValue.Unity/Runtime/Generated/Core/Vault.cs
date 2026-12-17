@@ -22,6 +22,10 @@ namespace SecureValue
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		internal static ulong RandomSalt() => Prng.Next();
 
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		internal static void RandomSaltPair(out ulong first, out ulong second) =>
+			Prng.NextPair(out first, out second);
+
 		/// <summary>Derives the per-operation subkeys for a salt (process key).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		internal static KeySet DeriveProcessKeys(ulong salt) => Keys.Derive(salt, Keys.ProcessSet);

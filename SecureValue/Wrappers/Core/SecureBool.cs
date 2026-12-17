@@ -22,8 +22,7 @@ namespace SecureValue
 #if UNITY_5_3_OR_NEWER
 			_serialized = default;
 #endif
-			_cell = default;
-			_cell.Protect(Bits.From(value));
+			_cell = new Cell(Bits.From(value));
 		}
 
 		/// <summary>Gets the decrypted plain value (default when never assigned).</summary>
@@ -86,7 +85,7 @@ namespace SecureValue
 
 		void UnityEngine.ISerializationCallbackReceiver.OnBeforeSerialize()
 		{
-			_serialized = ((ISecureSerialization)this).SaveToSerialized();
+			_serialized = UnitySerialization.Save(this);
 		}
 
 		void UnityEngine.ISerializationCallbackReceiver.OnAfterDeserialize()

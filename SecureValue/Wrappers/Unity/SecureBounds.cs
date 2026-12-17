@@ -98,7 +98,7 @@ namespace SecureValue.Unity
 
 		void UnityEngine.ISerializationCallbackReceiver.OnBeforeSerialize()
 		{
-			_serialized = ((ISecureSerialization)this).SaveToSerialized();
+			_serialized = UnitySerialization.Save(this);
 		}
 
 		void UnityEngine.ISerializationCallbackReceiver.OnAfterDeserialize()

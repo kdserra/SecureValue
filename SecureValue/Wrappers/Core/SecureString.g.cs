@@ -40,7 +40,7 @@ namespace SecureValue
 		/// <summary>Compares the decrypted value with a plain string value for equality.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		bool IEquatable<string>.Equals(string other) =>
-			string.Equals(Decrypted, other, System.StringComparison.Ordinal);
+			SequenceEqual(other.AsSpan()) && other != null;
 
 		/// <summary>Compares the decrypted value with a plain string value.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]

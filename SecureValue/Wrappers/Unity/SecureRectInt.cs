@@ -20,8 +20,7 @@ namespace SecureValue.Unity
 		public SecureRectInt(RectInt value)
 		{
 			_serialized = default;
-			_cell = default;
-			_cell.Protect(
+			_cell = new Cell128(
 				(ulong)(uint)value.x | ((ulong)(uint)value.y << 32),
 				(ulong)(uint)value.width | ((ulong)(uint)value.height << 32)
 			);
@@ -73,7 +72,7 @@ namespace SecureValue.Unity
 
 		void UnityEngine.ISerializationCallbackReceiver.OnBeforeSerialize()
 		{
-			_serialized = ((ISecureSerialization)this).SaveToSerialized();
+			_serialized = UnitySerialization.Save(this);
 		}
 
 		void UnityEngine.ISerializationCallbackReceiver.OnAfterDeserialize()

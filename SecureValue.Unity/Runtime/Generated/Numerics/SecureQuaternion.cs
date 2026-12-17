@@ -29,7 +29,6 @@ namespace SecureValue.Numerics
 #if UNITY_5_3_OR_NEWER
 			_serialized = default;
 #endif
-			_cell = default;
 			float a,
 				b,
 				c,
@@ -38,7 +37,7 @@ namespace SecureValue.Numerics
 			b = value.Y;
 			c = value.Z;
 			d = value.W;
-			_cell.Protect(
+			_cell = new Cell128(
 				(ulong)(uint)BitConverter.SingleToInt32Bits(a)
 					| ((ulong)(uint)BitConverter.SingleToInt32Bits(b) << 32),
 				(ulong)(uint)BitConverter.SingleToInt32Bits(c)
@@ -120,7 +119,7 @@ namespace SecureValue.Numerics
 
 		void UnityEngine.ISerializationCallbackReceiver.OnBeforeSerialize()
 		{
-			_serialized = ((ISecureSerialization)this).SaveToSerialized();
+			_serialized = UnitySerialization.Save(this);
 		}
 
 		void UnityEngine.ISerializationCallbackReceiver.OnAfterDeserialize()

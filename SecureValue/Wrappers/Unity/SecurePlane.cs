@@ -20,9 +20,8 @@ namespace SecureValue.Unity
 		public SecurePlane(Plane value)
 		{
 			_serialized = default;
-			_cell = default;
 			Vector3 n = value.normal;
-			_cell.Protect(
+			_cell = new Cell128(
 				(ulong)(uint)BitConverter.SingleToInt32Bits(n.x)
 					| ((ulong)(uint)BitConverter.SingleToInt32Bits(n.y) << 32),
 				(ulong)(uint)BitConverter.SingleToInt32Bits(n.z)
@@ -88,7 +87,7 @@ namespace SecureValue.Unity
 
 		void UnityEngine.ISerializationCallbackReceiver.OnBeforeSerialize()
 		{
-			_serialized = ((ISecureSerialization)this).SaveToSerialized();
+			_serialized = UnitySerialization.Save(this);
 		}
 
 		void UnityEngine.ISerializationCallbackReceiver.OnAfterDeserialize()

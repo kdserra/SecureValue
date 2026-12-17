@@ -13,6 +13,28 @@ namespace SecureValue.Unity.Tests
 	/// </summary>
 	public class SecureStringSpanConversionTests
 	{
+		[Test]
+		public void OffsetSlicesPreserveUtf16TailAndDestinationGuards()
+		{
+			var input = new char[521];
+			for (int i = 0; i < input.Length; i++)
+				input[i] = unchecked((char)(i * 43117));
+			foreach (int length in new[] { 0, 1, 3, 4, 5, 15, 16, 17, 18, 19, 256, 257, 519 })
+			{
+				var plain = new string(input, 1, length);
+				SecureString value = input.AsSpan(1, length);
+				var output = new char[length + 2];
+				Array.Fill(output, '#');
+				value.CopyTo(output.AsSpan(1, length));
+				Assert.AreEqual("#" + plain + "#", new string(output));
+				Assert.IsTrue(value.Equals(new SecureString(plain)));
+				int hash = 17;
+				foreach (char c in plain)
+					hash = unchecked(hash * 31 + c);
+				Assert.AreEqual(hash, value.GetHashCode());
+			}
+		}
+
 		[TestCase("")]
 		[TestCase("a")]
 		[TestCase("crown_01")]

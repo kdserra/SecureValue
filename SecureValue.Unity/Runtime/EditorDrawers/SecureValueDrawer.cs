@@ -16,6 +16,8 @@ namespace SecureValue.Unity
 	{
 		private string cachedPath;
 		private string[] pathParts;
+		private readonly Dictionary<(Type, string), FieldInfo> fields = new();
+		private TValue[] componentBuffer;
 
 		protected abstract TValue Get(TWrapper wrapper);
 		protected abstract TWrapper SetValue(TValue value);
@@ -60,16 +62,31 @@ namespace SecureValue.Unity
 				? property.serializedObject.targetObjects
 				: null;
 			bool previousMixed = EditorGUI.showMixedValue;
+			TValue[] values = null;
 			try
 			{
 				if (selection != null)
 				{
 					var components = Components;
-					var values = components == null ? null : new TValue[selection.Length];
+					if (components != null)
+					{
+						values =
+							componentBuffer?.Length == selection.Length
+								? componentBuffer
+								: new TValue[selection.Length];
+						// A nested Inspector draw must get its own buffer.
+						componentBuffer = null;
+					}
 					bool mixedPresence = false;
 					for (int i = 0; i < selection.Length; i++)
 					{
 						var selected = selection[i];
+						if (ReferenceEquals(selected, target))
+						{
+							if (values != null)
+								values[i] = value;
+							continue;
+						}
 						TWrapper other = default;
 						if (selected == null || !TryAccess(selected, parts, 0, null, ref other))
 						{
@@ -121,6 +138,11 @@ namespace SecureValue.Unity
 			finally
 			{
 				EditorGUI.showMixedValue = previousMixed;
+				if (values != null)
+				{
+					Array.Clear(values, 0, values.Length);
+					componentBuffer = values;
+				}
 			}
 		}
 
@@ -201,19 +223,26 @@ namespace SecureValue.Unity
 					&& fieldInfo?.DeclaringType.IsInstanceOfType(owner) == true
 						? fieldInfo
 						: null;
-				for (
-					Type type = owner.GetType();
-					field == null && type != null;
-					type = type.BaseType
+				if (
+					field == null
+					&& !fields.TryGetValue((owner.GetType(), parts[offset]), out field)
 				)
 				{
-					field = type.GetField(
-						parts[offset],
-						BindingFlags.Instance
-							| BindingFlags.Public
-							| BindingFlags.NonPublic
-							| BindingFlags.DeclaredOnly
-					);
+					for (Type type = owner.GetType(); type != null; type = type.BaseType)
+					{
+						field = type.GetField(
+							parts[offset],
+							BindingFlags.Instance
+								| BindingFlags.Public
+								| BindingFlags.NonPublic
+								| BindingFlags.DeclaredOnly
+						);
+						if (field != null)
+						{
+							fields.Add((owner.GetType(), parts[offset]), field);
+							break;
+						}
+					}
 				}
 				if (field == null)
 				{

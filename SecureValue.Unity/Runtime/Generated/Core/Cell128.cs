@@ -29,16 +29,18 @@ namespace SecureValue
 		/// Encrypts a 128-bit plaintext pair into both copies with independent fresh salts.
 		/// </summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		public void Protect(ulong lo, ulong hi)
+		internal Cell128(ulong lo, ulong hi)
 		{
 			// One shared salt links each pair; the tag covers both halves.
 			// The two copies get independent salts (see Cell: shared salt is a
 			// single point of failure).
-			_salt = Vault.RandomSalt();
+			Vault.RandomSaltPair(out _salt, out _saltB);
 			(_cipherLo, _cipherHi, _tag) = Vault.Seal128(lo, hi, _salt);
-			_saltB = Vault.RandomSalt();
 			(_cipherLoB, _cipherHiB, _tagB) = Vault.Seal128(lo, hi, _saltB);
 		}
+
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public void Protect(ulong lo, ulong hi) => this = new Cell128(lo, hi);
 
 		/// <summary>
 		/// Verifies both copies' pair tags and decrypts. A singly-tampered value restores
@@ -50,13 +52,24 @@ namespace SecureValue
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public (ulong Lo, ulong Hi) Unprotect()
 		{
-			bool okA = PairTagMatches(_salt, _cipherLo, _cipherHi, _tag);
-			bool okB = PairTagMatches(_saltB, _cipherLoB, _cipherHiB, _tagB);
+			KeySet primary = Vault.DeriveProcessKeys(_salt);
+			bool okA = PairTagMatches(_salt, _cipherLo, _cipherHi, _tag, primary.K3);
+			bool okB = PairTagMatches(
+				_saltB,
+				_cipherLoB,
+				_cipherHiB,
+				_tagB,
+				Vault.DeriveProcessTagKey(_saltB)
+			);
 			if (okA && okB)
 			{
-				// Fast path: both tags verified, only the primary copy decrypted.
-				return DecryptPair(_salt, _cipherLo, _cipherHi);
+				return DecryptPair(_salt, _cipherLo, _cipherHi, primary);
 			}
+			return Recover(okA, okB, primary);
+		}
+
+		private (ulong Lo, ulong Hi) Recover(bool okA, bool okB, in KeySet primary)
+		{
 			if (!okA && !okB && IsUnset)
 			{
 				// Never assigned: reads default.
@@ -64,14 +77,19 @@ namespace SecureValue
 			}
 			if (okA)
 			{
-				(ulong lo, ulong hi) = DecryptPair(_salt, _cipherLo, _cipherHi);
+				(ulong lo, ulong hi) = DecryptPair(_salt, _cipherLo, _cipherHi, primary);
 				ResealBackup(lo, hi, backup: true);
 				TamperingNotifier.Raise();
 				return (lo, hi);
 			}
 			if (okB)
 			{
-				(ulong lo, ulong hi) = DecryptPair(_saltB, _cipherLoB, _cipherHiB);
+				(ulong lo, ulong hi) = DecryptPair(
+					_saltB,
+					_cipherLoB,
+					_cipherHiB,
+					Vault.DeriveProcessKeys(_saltB)
+				);
 				ResealBackup(lo, hi, backup: false);
 				TamperingNotifier.Raise();
 				return (lo, hi);
@@ -92,13 +110,25 @@ namespace SecureValue
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public bool TryUnprotect(out ulong lo, out ulong hi)
 		{
-			bool okA = PairTagMatches(_salt, _cipherLo, _cipherHi, _tag);
-			bool okB = PairTagMatches(_saltB, _cipherLoB, _cipherHiB, _tagB);
+			KeySet primary = Vault.DeriveProcessKeys(_salt);
+			bool okA = PairTagMatches(_salt, _cipherLo, _cipherHi, _tag, primary.K3);
+			bool okB = PairTagMatches(
+				_saltB,
+				_cipherLoB,
+				_cipherHiB,
+				_tagB,
+				Vault.DeriveProcessTagKey(_saltB)
+			);
 			if (okA && okB)
 			{
-				(lo, hi) = DecryptPair(_salt, _cipherLo, _cipherHi);
+				(lo, hi) = DecryptPair(_salt, _cipherLo, _cipherHi, primary);
 				return true;
 			}
+			return TryRecover(okA, okB, primary, out lo, out hi);
+		}
+
+		private bool TryRecover(bool okA, bool okB, in KeySet primary, out ulong lo, out ulong hi)
+		{
 			if (!okA && !okB && IsUnset)
 			{
 				lo = 0UL;
@@ -108,8 +138,8 @@ namespace SecureValue
 			if (okA || okB)
 			{
 				(lo, hi) = okA
-					? DecryptPair(_salt, _cipherLo, _cipherHi)
-					: DecryptPair(_saltB, _cipherLoB, _cipherHiB);
+					? DecryptPair(_salt, _cipherLo, _cipherHi, primary)
+					: DecryptPair(_saltB, _cipherLoB, _cipherHiB, Vault.DeriveProcessKeys(_saltB));
 				ResealBackup(lo, hi, backup: okA);
 				TamperingNotifier.Raise();
 				return true;
@@ -150,20 +180,30 @@ namespace SecureValue
 		/// never valid.
 		/// </summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		private static bool PairTagMatches(ulong salt, ulong cipherLo, ulong cipherHi, uint tag)
+		private static bool PairTagMatches(
+			ulong salt,
+			ulong cipherLo,
+			ulong cipherHi,
+			uint tag,
+			ulong tagKey
+		)
 		{
 			if (salt == 0UL && cipherLo == 0UL && cipherHi == 0UL && tag == 0U)
 			{
 				return false;
 			}
-			return Mac.ComputeTag(cipherLo, cipherHi, Vault.DeriveProcessTagKey(salt)) == tag;
+			return Mac.ComputeTag(cipherLo, cipherHi, tagKey) == tag;
 		}
 
 		/// <summary>Decrypts one verified pair (chained hi-word keying mirrors the seal order).</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		private static (ulong Lo, ulong Hi) DecryptPair(ulong salt, ulong cipherLo, ulong cipherHi)
+		private static (ulong Lo, ulong Hi) DecryptPair(
+			ulong salt,
+			ulong cipherLo,
+			ulong cipherHi,
+			in KeySet rk
+		)
 		{
-			KeySet rk = Vault.DeriveProcessKeys(salt);
 			ulong lo = BlockCipher.DecryptCore(cipherLo, rk);
 			KeySet rkHi = Vault.DeriveChainedKeys(salt, cipherLo, Keys.ProcessSet);
 			return (lo, BlockCipher.DecryptCore(cipherHi, rkHi));

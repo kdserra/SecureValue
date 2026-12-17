@@ -21,12 +21,10 @@ namespace SecureValue.Unity
 		public SecureBoundsInt(BoundsInt value)
 		{
 			_serialized = default;
-			_cellA = default;
-			_cellB = default;
 			Vector3Int p = value.position;
 			Vector3Int s = value.size;
-			_cellA.Protect(W(p.x, p.y), W(p.z, s.x));
-			_cellB.Protect(W(s.y, s.z));
+			_cellA = new Cell128(W(p.x, p.y), W(p.z, s.x));
+			_cellB = new Cell(W(s.y, s.z));
 		}
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -80,7 +78,7 @@ namespace SecureValue.Unity
 
 		void UnityEngine.ISerializationCallbackReceiver.OnBeforeSerialize()
 		{
-			_serialized = ((ISecureSerialization)this).SaveToSerialized();
+			_serialized = UnitySerialization.Save(this);
 		}
 
 		void UnityEngine.ISerializationCallbackReceiver.OnAfterDeserialize()

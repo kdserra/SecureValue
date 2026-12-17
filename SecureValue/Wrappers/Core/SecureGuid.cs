@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Buffers.Binary;
 using System.Runtime.CompilerServices;
 
 namespace SecureValue
@@ -21,27 +22,21 @@ namespace SecureValue
 #if UNITY_5_3_OR_NEWER
 			_serialized = default;
 #endif
-			_cell = default;
 			Span<byte> bytes = stackalloc byte[16];
 			value.TryWriteBytes(bytes);
-			_cell.Protect(
-				(ulong)bytes[0]
-					| (ulong)bytes[1] << 8
-					| (ulong)bytes[2] << 16
-					| (ulong)bytes[3] << 24
-					| (ulong)bytes[4] << 32
-					| (ulong)bytes[5] << 40
-					| (ulong)bytes[6] << 48
-					| (ulong)bytes[7] << 56,
-				(ulong)bytes[8]
-					| (ulong)bytes[9] << 8
-					| (ulong)bytes[10] << 16
-					| (ulong)bytes[11] << 24
-					| (ulong)bytes[12] << 32
-					| (ulong)bytes[13] << 40
-					| (ulong)bytes[14] << 48
-					| (ulong)bytes[15] << 56
+			_cell = new Cell128(
+				BinaryPrimitives.ReadUInt64LittleEndian(bytes),
+				BinaryPrimitives.ReadUInt64LittleEndian(bytes.Slice(8))
 			);
+		}
+
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		private static Guid Unpack(ulong lo, ulong hi)
+		{
+			Span<byte> bytes = stackalloc byte[16];
+			BinaryPrimitives.WriteUInt64LittleEndian(bytes, lo);
+			BinaryPrimitives.WriteUInt64LittleEndian(bytes.Slice(8), hi);
+			return new Guid(bytes);
 		}
 
 		/// <summary>Gets the decrypted plain value (default when never assigned).</summary>
@@ -51,13 +46,7 @@ namespace SecureValue
 			get
 			{
 				(ulong lo, ulong hi) = _cell.Unprotect();
-				Span<byte> bytes = stackalloc byte[16];
-				for (int i = 0; i < 8; i++)
-				{
-					bytes[i] = (byte)(lo >> (i * 8));
-					bytes[8 + i] = (byte)(hi >> (i * 8));
-				}
-				return new Guid(bytes);
+				return Unpack(lo, hi);
 			}
 		}
 
@@ -67,13 +56,7 @@ namespace SecureValue
 		{
 			if (_cell.TryUnprotect(out ulong lo, out ulong hi))
 			{
-				Span<byte> bytes = stackalloc byte[16];
-				for (int i = 0; i < 8; i++)
-				{
-					bytes[i] = (byte)(lo >> (i * 8));
-					bytes[8 + i] = (byte)(hi >> (i * 8));
-				}
-				value = new Guid(bytes);
+				value = Unpack(lo, hi);
 				return true;
 			}
 			value = default;
@@ -120,7 +103,7 @@ namespace SecureValue
 
 		void UnityEngine.ISerializationCallbackReceiver.OnBeforeSerialize()
 		{
-			_serialized = ((ISecureSerialization)this).SaveToSerialized();
+			_serialized = UnitySerialization.Save(this);
 		}
 
 		void UnityEngine.ISerializationCallbackReceiver.OnAfterDeserialize()

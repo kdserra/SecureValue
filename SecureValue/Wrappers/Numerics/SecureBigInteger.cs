@@ -4,6 +4,7 @@ using System.Buffers.Binary;
 using System.Globalization;
 using System.Numerics;
 using System.Runtime.CompilerServices;
+using System.Security.Cryptography;
 
 namespace SecureValue.Numerics
 {
@@ -39,44 +40,22 @@ namespace SecureValue.Numerics
 			{
 				return Array.Empty<uint>();
 			}
-			if (!Verify(_ciphers, _salt, _tag, out _) || !Verify(_ciphersB, _saltB, _tagB, out _))
+			if (
+				!Verify(_ciphers, _salt, _tag, out KeySet keysA)
+				|| !Verify(_ciphersB, _saltB, _tagB, out KeySet keysB)
+			)
 			{
-				// Recover before issuing fresh storage tags for the two copies.
 				_ = Decrypted;
+				keysA = Vault.DeriveProcessKeys(_salt);
+				keysB = Vault.DeriveProcessKeys(_saltB);
 			}
-			// Each half carries its own storage key ([salt, ciphers, tag, key]),
-			// mirroring the single-copy layout twice.
-			KeySet saveKeyA = Vault.NewStorageKey();
-			uint[] packedA = PackCopy(_salt, _ciphers!, saveKeyA);
-			KeySet saveKeyB = Vault.NewStorageKey();
-			uint[] packedB = PackCopy(_saltB, _ciphersB!, saveKeyB);
-			uint[] packed = new uint[packedA.Length + packedB.Length];
-			Array.Copy(packedA, 0, packed, 0, packedA.Length);
-			Array.Copy(packedB, 0, packed, packedA.Length, packedB.Length);
+			int offset = SerializationFormat.PackedCopyLength(_ciphers!.Length);
+			uint[] packed = new uint[
+				checked(offset + SerializationFormat.PackedCopyLength(_ciphersB!.Length))
+			];
+			SerializationFormat.PackCopy(packed.AsSpan(0, offset), _salt, _ciphers, keysA);
+			SerializationFormat.PackCopy(packed.AsSpan(offset), _saltB, _ciphersB, keysB);
 			return packed;
-		}
-
-		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		private static uint[] PackCopy(ulong salt, ulong[] ciphers, in KeySet saveKey)
-		{
-			ulong[] words = new ulong[ciphers.Length + 2 + KeySet.WordCount];
-			words[0] = salt;
-			KeySet rkP = Vault.DeriveProcessKeys(salt);
-			KeySet rkS = Keys.Derive(salt, saveKey);
-			for (int i = 0; i < ciphers.Length; i++)
-			{
-				words[1 + i] = Vault.SealWord(Vault.OpenWord(ciphers[i], rkP), rkS);
-			}
-			words[ciphers.Length + 1] = 0UL;
-			saveKey.CopyTo(words.AsSpan(ciphers.Length + 2));
-			// The tag covers the ciphers AND the key words (the tag slot itself
-			// reads as zero while hashing); short Mac inputs mix rk.K3 only, so a
-			// cipher-only tag would leave key-word flips silent.
-			words[ciphers.Length + 1] = Vault.ComputeTag(
-				words.AsSpan(1, ciphers.Length + 1 + KeySet.WordCount),
-				rkS
-			);
-			return SerializationFormat.Pack(words);
 		}
 
 		void ISecureSerialization.LoadFromSerialized(uint[]? packed) => LoadFromSerialized(packed);
@@ -203,7 +182,7 @@ namespace SecureValue.Numerics
 
 		void UnityEngine.ISerializationCallbackReceiver.OnBeforeSerialize()
 		{
-			_serialized = ((ISecureSerialization)this).SaveToSerialized();
+			_serialized = UnitySerialization.Save(this);
 		}
 
 		void UnityEngine.ISerializationCallbackReceiver.OnAfterDeserialize()
@@ -222,32 +201,52 @@ namespace SecureValue.Numerics
 #if UNITY_5_3_OR_NEWER
 			_serialized = default;
 #endif
-			_salt = Vault.RandomSalt();
-			_saltB = Vault.RandomSalt();
-			(_ciphers, _tag) = SealWords(value, _salt);
-			(_ciphersB, _tagB) = SealWords(value, _saltB);
+			Vault.RandomSaltPair(out _salt, out _saltB);
+			int size = checked((value.GetByteCount() + 7) & ~7);
+			Span<byte> bytes = size <= 256 ? stackalloc byte[size] : new byte[size];
+			try
+			{
+				WritePadded(value, bytes);
+				(_ciphers, _tag) = SealBytes(bytes, _salt);
+				(_ciphersB, _tagB) = SealBytes(bytes, _saltB);
+			}
+			finally
+			{
+				CryptographicOperations.ZeroMemory(bytes);
+			}
+		}
+
+		private static (ulong[] ciphers, uint tag) SealWords(BigInteger value, ulong salt)
+		{
+			int size = checked((value.GetByteCount() + 7) & ~7);
+			Span<byte> bytes = size <= 256 ? stackalloc byte[size] : new byte[size];
+			try
+			{
+				WritePadded(value, bytes);
+				return SealBytes(bytes, salt);
+			}
+			finally
+			{
+				CryptographicOperations.ZeroMemory(bytes);
+			}
 		}
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		private static (ulong[] ciphers, uint tag) SealWords(BigInteger value, ulong salt)
+		private static void WritePadded(BigInteger value, Span<byte> bytes)
 		{
-			byte[] bytes = value.ToByteArray();
-			int wordCount = (bytes.Length + 7) / 8;
+			if (!value.TryWriteBytes(bytes, out int written))
+				throw new InvalidOperationException("BigInteger exceeded its signed byte count.");
+			bytes.Slice(written).Fill(value.Sign < 0 ? (byte)0xFF : (byte)0);
+		}
+
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		private static (ulong[] ciphers, uint tag) SealBytes(ReadOnlySpan<byte> bytes, ulong salt)
+		{
 			KeySet rk = Vault.DeriveProcessKeys(salt);
-			ulong[] ciphers = new ulong[wordCount];
-			Span<byte> word = stackalloc byte[8];
-			byte sign = (byte)((bytes[bytes.Length - 1] & 0x80) != 0 ? 0xFF : 0x00);
-			for (int i = 0; i < wordCount; i++)
+			ulong[] ciphers = new ulong[bytes.Length / 8];
+			for (int i = 0; i < ciphers.Length; i++)
 			{
-				int n = Math.Min(8, bytes.Length - i * 8);
-				bytes.AsSpan(i * 8, n).CopyTo(word);
-				for (int j = n; j < 8; j++)
-				{
-					// sign-extend the final partial word to match BigInteger's
-					// signed little-endian encoding
-					word[j] = sign;
-				}
-				ulong w = BinaryPrimitives.ReadUInt64LittleEndian(word);
+				ulong w = BinaryPrimitives.ReadUInt64LittleEndian(bytes.Slice(i * 8));
 				ciphers[i] = Vault.SealWord(w ^ Vault.MixStream(salt, (ulong)i), rk);
 			}
 			return (ciphers, Vault.ComputeTag(ciphers, rk));
@@ -291,24 +290,7 @@ namespace SecureValue.Numerics
 					return Decode(_salt, _ciphers!, rkA);
 				}
 				if (okA || okB)
-				{
-					BigInteger recovered = okA
-						? Decode(_salt, _ciphers!, rkA)
-						: Decode(_saltB, _ciphersB!, rkB);
-					// Heal the damaged copy from the recovered value (fresh salt).
-					if (okA)
-					{
-						_saltB = Vault.RandomSalt();
-						(_ciphersB, _tagB) = SealWords(recovered, _saltB);
-					}
-					else
-					{
-						_salt = Vault.RandomSalt();
-						(_ciphers, _tag) = SealWords(recovered, _salt);
-					}
-					TamperingNotifier.Raise();
-					return recovered;
-				}
+					return Recover(okA, rkA, rkB);
 				Vault.ThrowTampered();
 				return default;
 			}
@@ -332,23 +314,31 @@ namespace SecureValue.Numerics
 			}
 			if (okA || okB)
 			{
-				value = okA ? Decode(_salt, _ciphers!, rkA) : Decode(_saltB, _ciphersB!, rkB);
-				if (okA)
-				{
-					_saltB = Vault.RandomSalt();
-					(_ciphersB, _tagB) = SealWords(value, _saltB);
-				}
-				else
-				{
-					_salt = Vault.RandomSalt();
-					(_ciphers, _tag) = SealWords(value, _salt);
-				}
-				TamperingNotifier.Raise();
+				value = Recover(okA, rkA, rkB);
 				return true;
 			}
 			TamperingNotifier.Raise();
 			value = default;
 			return false;
+		}
+
+		private BigInteger Recover(bool primaryValid, in KeySet keysA, in KeySet keysB)
+		{
+			BigInteger recovered = primaryValid
+				? Decode(_salt, _ciphers!, keysA)
+				: Decode(_saltB, _ciphersB!, keysB);
+			if (primaryValid)
+			{
+				_saltB = Vault.RandomSalt();
+				(_ciphersB, _tagB) = SealWords(recovered, _saltB);
+			}
+			else
+			{
+				_salt = Vault.RandomSalt();
+				(_ciphers, _tag) = SealWords(recovered, _salt);
+			}
+			TamperingNotifier.Raise();
+			return recovered;
 		}
 
 		/// <summary>Converts a plain BigInteger value into its secured form.</summary>

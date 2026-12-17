@@ -20,8 +20,7 @@ namespace SecureValue.Unity
 		public SecureVector2Int(Vector2Int value)
 		{
 			_serialized = default;
-			_cell = default;
-			_cell.Protect(Enc(value));
+			_cell = new Cell(Enc(value));
 		}
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -63,7 +62,7 @@ namespace SecureValue.Unity
 
 		void UnityEngine.ISerializationCallbackReceiver.OnBeforeSerialize()
 		{
-			_serialized = ((ISecureSerialization)this).SaveToSerialized();
+			_serialized = UnitySerialization.Save(this);
 		}
 
 		void UnityEngine.ISerializationCallbackReceiver.OnAfterDeserialize()

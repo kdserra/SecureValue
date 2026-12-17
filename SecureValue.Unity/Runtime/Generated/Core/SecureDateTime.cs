@@ -29,10 +29,9 @@ namespace SecureValue
 #if UNITY_5_3_OR_NEWER
 			_serialized = default;
 #endif
-			_cell = default;
 			// DateTime's fourth flag distinguishes the daylight occurrence of a
 			// repeated local time. Its other three flags match the legacy ticks/kind layout.
-			_cell.Protect(
+			_cell = new Cell(
 				MemoryMarshal.Cast<DateTime, ulong>(MemoryMarshal.CreateReadOnlySpan(ref value, 1))[
 					0
 				]
@@ -128,7 +127,7 @@ namespace SecureValue
 
 		void UnityEngine.ISerializationCallbackReceiver.OnBeforeSerialize()
 		{
-			_serialized = ((ISecureSerialization)this).SaveToSerialized();
+			_serialized = UnitySerialization.Save(this);
 		}
 
 		void UnityEngine.ISerializationCallbackReceiver.OnAfterDeserialize()

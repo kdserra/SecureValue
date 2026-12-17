@@ -24,8 +24,7 @@ namespace SecureValue.Numerics
 #if UNITY_5_3_OR_NEWER
 			_serialized = default;
 #endif
-			_cell = default;
-			_cell.Protect(Enc(value));
+			_cell = new Cell(Enc(value));
 		}
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -100,7 +99,7 @@ namespace SecureValue.Numerics
 
 		void UnityEngine.ISerializationCallbackReceiver.OnBeforeSerialize()
 		{
-			_serialized = ((ISecureSerialization)this).SaveToSerialized();
+			_serialized = UnitySerialization.Save(this);
 		}
 
 		void UnityEngine.ISerializationCallbackReceiver.OnAfterDeserialize()

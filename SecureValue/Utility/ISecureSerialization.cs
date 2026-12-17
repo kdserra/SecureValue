@@ -1,6 +1,16 @@
 #nullable enable
 namespace SecureValue
 {
+#if UNITY_5_3_OR_NEWER
+	internal static class UnitySerialization
+	{
+		// Preserve the callback's snapshot semantics (including recovery on a copy).
+		// The constrained interface call avoids boxing the wrapper.
+		internal static uint[] Save<T>(T value)
+			where T : struct, ISecureSerialization => value.SaveToSerialized();
+	}
+#endif
+
 	/// <summary>
 	/// Bridge to the serialized storage form (decrypt/display/edit/re-encrypt).
 	/// Implemented explicitly by every wrapper; members stay non-public.

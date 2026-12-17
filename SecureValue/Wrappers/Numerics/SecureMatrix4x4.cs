@@ -27,14 +27,10 @@ namespace SecureValue.Numerics
 #if UNITY_5_3_OR_NEWER
 			_serialized = default;
 #endif
-			_cellA = default;
-			_cellB = default;
-			_cellC = default;
-			_cellD = default;
-			_cellA.Protect(W(m.M11, m.M12), W(m.M13, m.M14));
-			_cellB.Protect(W(m.M21, m.M22), W(m.M23, m.M24));
-			_cellC.Protect(W(m.M31, m.M32), W(m.M33, m.M34));
-			_cellD.Protect(W(m.M41, m.M42), W(m.M43, m.M44));
+			_cellA = new Cell128(W(m.M11, m.M12), W(m.M13, m.M14));
+			_cellB = new Cell128(W(m.M21, m.M22), W(m.M23, m.M24));
+			_cellC = new Cell128(W(m.M31, m.M32), W(m.M33, m.M34));
+			_cellD = new Cell128(W(m.M41, m.M42), W(m.M43, m.M44));
 		}
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -83,27 +79,23 @@ namespace SecureValue.Numerics
 			bool okD = _cellD.TryUnprotect(out ulong dLo, out ulong dHi);
 			if (okA && okB && okC && okD)
 			{
-				var a = (Lo: aLo, Hi: aHi);
-				var b = (Lo: bLo, Hi: bHi);
-				var c = (Lo: cLo, Hi: cHi);
-				var d = (Lo: dLo, Hi: dHi);
 				value = new Matrix4x4(
-					F(a.Lo),
-					F(a.Lo >> 32),
-					F(a.Hi),
-					F(a.Hi >> 32),
-					F(b.Lo),
-					F(b.Lo >> 32),
-					F(b.Hi),
-					F(b.Hi >> 32),
-					F(c.Lo),
-					F(c.Lo >> 32),
-					F(c.Hi),
-					F(c.Hi >> 32),
-					F(d.Lo),
-					F(d.Lo >> 32),
-					F(d.Hi),
-					F(d.Hi >> 32)
+					F(aLo),
+					F(aLo >> 32),
+					F(aHi),
+					F(aHi >> 32),
+					F(bLo),
+					F(bLo >> 32),
+					F(bHi),
+					F(bHi >> 32),
+					F(cLo),
+					F(cLo >> 32),
+					F(cHi),
+					F(cHi >> 32),
+					F(dLo),
+					F(dLo >> 32),
+					F(dHi),
+					F(dHi >> 32)
 				);
 				return true;
 			}
@@ -160,7 +152,7 @@ namespace SecureValue.Numerics
 
 		void UnityEngine.ISerializationCallbackReceiver.OnBeforeSerialize()
 		{
-			_serialized = ((ISecureSerialization)this).SaveToSerialized();
+			_serialized = UnitySerialization.Save(this);
 		}
 
 		void UnityEngine.ISerializationCallbackReceiver.OnAfterDeserialize()

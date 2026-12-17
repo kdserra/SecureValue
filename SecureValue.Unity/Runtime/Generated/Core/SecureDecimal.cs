@@ -30,7 +30,6 @@ namespace SecureValue
 #if UNITY_5_3_OR_NEWER
 			_serialized = default;
 #endif
-			_cell = default;
 			// decimal.GetBits allocates: reinterpret the 16 bytes in place instead.
 			// Runtime memory order is NOT GetBits order — the CLR lays decimal
 			// out as flags,hi,lo,mid, so explicit offsets reproduce GetBits
@@ -39,14 +38,14 @@ namespace SecureValue
 			// back to GetBits for correctness.
 			if (BitConverter.IsLittleEndian)
 			{
-				Span<decimal> one = stackalloc decimal[1];
-				one[0] = value;
-				ReadOnlySpan<byte> bytes = MemoryMarshal.AsBytes(one);
+				ReadOnlySpan<byte> bytes = MemoryMarshal.AsBytes(
+					MemoryMarshal.CreateReadOnlySpan(ref value, 1)
+				);
 				uint lo32 = BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(8));
 				uint mid32 = BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(12));
 				uint hi32 = BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(4));
 				uint flags32 = BinaryPrimitives.ReadUInt32LittleEndian(bytes);
-				_cell.Protect(
+				_cell = new Cell128(
 					(ulong)lo32 | ((ulong)mid32 << 32),
 					(ulong)hi32 | ((ulong)flags32 << 32)
 				);
@@ -54,7 +53,7 @@ namespace SecureValue
 			else
 			{
 				int[] bits = decimal.GetBits(value);
-				_cell.Protect(
+				_cell = new Cell128(
 					(ulong)(uint)bits[0] | ((ulong)(uint)bits[1] << 32),
 					(ulong)(uint)bits[2] | ((ulong)(uint)bits[3] << 32)
 				);
@@ -142,7 +141,7 @@ namespace SecureValue
 
 		void UnityEngine.ISerializationCallbackReceiver.OnBeforeSerialize()
 		{
-			_serialized = ((ISecureSerialization)this).SaveToSerialized();
+			_serialized = UnitySerialization.Save(this);
 		}
 
 		void UnityEngine.ISerializationCallbackReceiver.OnAfterDeserialize()

@@ -29,8 +29,7 @@ namespace SecureValue.Numerics
 #if UNITY_5_3_OR_NEWER
 			_serialized = default;
 #endif
-			_cell = default;
-			_cell.Protect(
+			_cell = new Cell128(
 				(ulong)BitConverter.DoubleToInt64Bits(value.Real),
 				(ulong)BitConverter.DoubleToInt64Bits(value.Imaginary)
 			);
@@ -106,7 +105,7 @@ namespace SecureValue.Numerics
 
 		void UnityEngine.ISerializationCallbackReceiver.OnBeforeSerialize()
 		{
-			_serialized = ((ISecureSerialization)this).SaveToSerialized();
+			_serialized = UnitySerialization.Save(this);
 		}
 
 		void UnityEngine.ISerializationCallbackReceiver.OnAfterDeserialize()

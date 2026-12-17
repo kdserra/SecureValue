@@ -134,81 +134,51 @@ namespace SecureValue
 			if (_mode == StorageMode.Heap)
 			{
 				if (
-					!Verify(_ciphers!, _length, _salt, _tag, out _)
-					|| !Verify(_ciphersB!, _length, _saltB, _tagB, out _)
+					!Verify(_ciphers!, _length, _salt, _tag, out KeySet keysA)
+					|| !Verify(_ciphersB!, _length, _saltB, _tagB, out KeySet keysB)
 				)
 				{
 					_ = Decrypted;
+					keysA = Vault.DeriveProcessKeys(_salt);
+					keysB = Vault.DeriveProcessKeys(_saltB);
 				}
-				return PackHalves(_ciphers!, _salt, _ciphersB!, _saltB);
+				return PackHalves(_ciphers!, keysA, _ciphersB!, keysB);
 			}
 			Span<ulong> a = stackalloc ulong[InlineCapacity / 4];
 			Span<ulong> b = stackalloc ulong[InlineCapacity / 4];
 			CopyInlineWords(a, backup: false);
 			CopyInlineWords(b, backup: true);
 			if (
-				!VerifyInline(_length, a, _salt, _tag, out _)
-				|| !VerifyInline(_length, b, _saltB, _tagB, out _)
+				!VerifyInline(_length, a, _salt, _tag, out KeySet inlineA)
+				|| !VerifyInline(_length, b, _saltB, _tagB, out KeySet inlineB)
 			)
 			{
 				_ = DecryptedInline();
 				CopyInlineWords(a, backup: false);
 				CopyInlineWords(b, backup: true);
+				inlineA = Vault.DeriveProcessKeys(_salt);
+				inlineB = Vault.DeriveProcessKeys(_saltB);
 			}
 			int cells = (_length + 3) / 4;
-			return PackHalves(a.Slice(0, cells), _salt, b.Slice(0, cells), _saltB);
+			return PackHalves(a.Slice(0, cells), inlineA, b.Slice(0, cells), inlineB);
 		}
 
-		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		private uint[] PackHalves(
-			ReadOnlySpan<ulong> aCiphers,
-			ulong aSalt,
-			ReadOnlySpan<ulong> bCiphers,
-			ulong bSalt
+			ReadOnlySpan<ulong> a,
+			in KeySet keysA,
+			ReadOnlySpan<ulong> b,
+			in KeySet keysB
 		)
 		{
-			// Each half carries its own storage key ([salt, ciphers, tag, key]),
-			// mirroring the single-copy layout twice.
-			KeySet saveKeyA = Vault.NewStorageKey();
-			uint[] packedA = PackCopy(aSalt, aCiphers, saveKeyA);
-			KeySet saveKeyB = Vault.NewStorageKey();
-			uint[] packedB = PackCopy(bSalt, bCiphers, saveKeyB);
-			uint[] packed = new uint[packedA.Length + packedB.Length + 1];
+			int offset = 1 + SerializationFormat.PackedCopyLength(a.Length);
+			uint[] packed = new uint[
+				checked(offset + SerializationFormat.PackedCopyLength(b.Length))
+			];
 			packed[0] = (uint)_length;
-			Array.Copy(packedA, 0, packed, 1, packedA.Length);
-			Array.Copy(packedB, 0, packed, 1 + packedA.Length, packedB.Length);
+			SerializationFormat.PackCopy(packed.AsSpan(1, offset - 1), _salt, a, keysA, _length);
+			SerializationFormat.PackCopy(packed.AsSpan(offset), _saltB, b, keysB, _length);
 			return packed;
 		}
-
-		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		private uint[] PackCopy(ulong salt, ReadOnlySpan<ulong> ciphers, in KeySet saveKey)
-		{
-			ulong[] words = new ulong[ciphers.Length + 2 + KeySet.WordCount];
-			words[0] = salt;
-			KeySet rkP = Vault.DeriveProcessKeys(salt);
-			KeySet rkS = Keys.Derive(salt, saveKey);
-			for (int i = 0; i < ciphers.Length; i++)
-			{
-				words[1 + i] = Vault.SealWord(Vault.OpenWord(ciphers[i], rkP), rkS);
-			}
-			words[ciphers.Length + 1] = 0UL;
-			saveKey.CopyTo(words.AsSpan(ciphers.Length + 2));
-			// The tag covers the ciphers AND the key words (the tag slot itself
-			// reads as zero while hashing); short Mac inputs mix rk.K3 only, so a
-			// cipher-only tag would leave key-word flips silent.
-			uint storageTag = Vault.ComputeTag(
-				words.AsSpan(1, ciphers.Length + 1 + KeySet.WordCount),
-				rkS
-			);
-			// Released readers verify the low word and ignore the high word.
-			words[ciphers.Length + 1] =
-				storageTag | ((ulong)LengthTag(_length, storageTag, rkS) << 32);
-			return SerializationFormat.Pack(words);
-		}
-
-		// Zero in the high word identifies saves from before the length tag.
-		private static uint LengthTag(int length, uint storageTag, in KeySet keys) =>
-			Vault.ComputeTag((ulong)(uint)length, storageTag, keys) | 1U;
 
 		void ISecureSerialization.LoadFromSerialized(uint[]? packed) => LoadFromSerialized(packed);
 
@@ -396,7 +366,10 @@ namespace SecureValue
 			if (
 				Vault.ComputeTag(words.AsSpan(1, cipherCount + 1 + KeySet.WordCount), rkS)
 					!= storedTag
-				|| (lengthTag != 0 && lengthTag != LengthTag(length, storedTag, rkS))
+				|| (
+					lengthTag != 0
+					&& lengthTag != SerializationFormat.LengthTag(length, storedTag, rkS)
+				)
 			)
 			{
 				ciphers = null!;
@@ -419,7 +392,7 @@ namespace SecureValue
 
 		void UnityEngine.ISerializationCallbackReceiver.OnBeforeSerialize()
 		{
-			_serialized = ((ISecureSerialization)this).SaveToSerialized();
+			_serialized = UnitySerialization.Save(this);
 		}
 
 		void UnityEngine.ISerializationCallbackReceiver.OnAfterDeserialize()
@@ -466,8 +439,7 @@ namespace SecureValue
 		private void SealAll(ReadOnlySpan<char> value)
 		{
 			_length = value.Length;
-			_salt = Vault.RandomSalt();
-			_saltB = Vault.RandomSalt();
+			Vault.RandomSaltPair(out _salt, out _saltB);
 			if (value.Length <= InlineCapacity)
 			{
 				_mode = StorageMode.Inline;
@@ -477,8 +449,19 @@ namespace SecureValue
 				return;
 			}
 			_mode = StorageMode.Heap;
-			(_ciphers, _tag) = SealWords(value, _length, _salt);
-			(_ciphersB, _tagB) = SealWords(value, _length, _saltB);
+			int count = WordCountForLength(_length);
+			_ciphers = new ulong[count];
+			_ciphersB = new ulong[count];
+			KeySet keysA = Vault.DeriveProcessKeys(_salt);
+			KeySet keysB = Vault.DeriveProcessKeys(_saltB);
+			for (int i = 0; i < count; i++)
+			{
+				ulong word = ReadWord(value, i * 4);
+				_ciphers[i] = Vault.SealWord(word ^ Vault.MixStream(_salt, (ulong)i), keysA);
+				_ciphersB[i] = Vault.SealWord(word ^ Vault.MixStream(_saltB, (ulong)i), keysB);
+			}
+			_tag = HeapTag(_length, _ciphers, keysA);
+			_tagB = HeapTag(_length, _ciphersB, keysB);
 		}
 
 		/// <summary>Seals characters into inline copies (uses the current salts).</summary>
@@ -519,29 +502,42 @@ namespace SecureValue
 			Span<ulong> ciphers
 		)
 		{
-			int cellCount = (length + 3) / 4;
-			for (int i = 0; i < cellCount; i++)
-			{
-				int offset = i * 4;
-				int chars = Math.Min(4, length - offset);
-				ulong word = 0UL;
-				for (int j = 0; j < chars; j++)
-				{
-					word |= (ulong)value[offset + j] << (j * 16);
-				}
-				ciphers[i] = Vault.SealWord(word ^ Vault.MixStream(salt, (ulong)i), rk);
-			}
+			int count = WordCountForLength(length);
+			for (int i = 0; i < count; i++)
+				ciphers[i] = Vault.SealWord(
+					ReadWord(value, i * 4) ^ Vault.MixStream(salt, (ulong)i),
+					rk
+				);
+		}
+
+		// Explicit lanes work on unaligned slices and preserve UTF-16 word order on every target.
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		private static ulong ReadWord(ReadOnlySpan<char> value, int offset)
+		{
+			if (value.Length - offset >= 4)
+				return value[offset]
+					| ((ulong)value[offset + 1] << 16)
+					| ((ulong)value[offset + 2] << 32)
+					| ((ulong)value[offset + 3] << 48);
+			ulong word = value[offset];
+			if (value.Length - offset >= 2)
+				word |= (ulong)value[offset + 1] << 16;
+			if (value.Length - offset == 3)
+				word |= (ulong)value[offset + 2] << 32;
+			return word;
 		}
 
 		/// <summary>Inline tag covers the length plus the live words.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		private static uint InlineTag(int length, ReadOnlySpan<ulong> words, in KeySet rk)
 		{
-			Span<ulong> tagged = stackalloc ulong[(InlineCapacity / 4) + 1];
-			tagged[0] = (ulong)length;
-			int cells = (length + 3) / 4;
-			words.Slice(0, cells).CopyTo(tagged.Slice(1));
-			return Vault.ComputeTag(tagged.Slice(0, cells + 1), rk);
+			// Inline length occupies word zero. Heap tags number the first cipher zero instead.
+			return Mac.ComputeTag(
+				(ulong)length,
+				words.Slice(0, (length + 3) / 4),
+				rk,
+				firstIndex: 1
+			);
 		}
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -658,15 +654,24 @@ namespace SecureValue
 			Span<char> destination
 		)
 		{
-			for (int i = 0; i < ciphers.Length; i++)
+			int fullWords = length / 4;
+			for (int i = 0; i < fullWords; i++)
 			{
 				ulong word = Vault.OpenWord(ciphers[i], rk) ^ Vault.MixStream(salt, (ulong)i);
 				int offset = i * 4;
-				int chars = Math.Min(4, length - offset);
-				for (int j = 0; j < chars; j++)
-				{
-					destination[offset + j] = (char)(word >> (j * 16));
-				}
+				destination[offset] = (char)word;
+				destination[offset + 1] = (char)(word >> 16);
+				destination[offset + 2] = (char)(word >> 32);
+				destination[offset + 3] = (char)(word >> 48);
+			}
+			int tail = length % 4;
+			if (tail != 0)
+			{
+				ulong word =
+					Vault.OpenWord(ciphers[fullWords], rk)
+					^ Vault.MixStream(salt, (ulong)fullWords);
+				for (int j = 0; j < tail; j++)
+					destination[fullWords * 4 + j] = (char)(word >> (j * 16));
 			}
 		}
 
@@ -706,28 +711,27 @@ namespace SecureValue
 				}
 				if (okA || okB)
 				{
-					string recovered = okA
-						? Decode(_salt, _ciphers!, rkA)
-						: Decode(_saltB, _ciphersB!, rkB);
-					// Heal the damaged copy from the recovered plaintext (fresh
-					// salt), mirroring the load path — heal before raising so a
-					// handler re-reading sees a healthy value.
-					if (okA)
-					{
-						_saltB = Vault.RandomSalt();
-						SealBackupStore(recovered, backup: true);
-					}
-					else
-					{
-						_salt = Vault.RandomSalt();
-						SealBackupStore(recovered, backup: false);
-					}
-					TamperingNotifier.Raise();
-					return recovered;
+					string value = Decode(
+						okA ? _salt : _saltB,
+						okA ? _ciphers! : _ciphersB!,
+						okA ? rkA : rkB
+					);
+					RepairString(value, okA);
+					return value;
 				}
 				Vault.ThrowTampered();
 				return string.Empty;
 			}
+		}
+
+		private void RepairString(string value, bool primaryValid)
+		{
+			if (primaryValid)
+				_saltB = Vault.RandomSalt();
+			else
+				_salt = Vault.RandomSalt();
+			SealBackupStore(value, backup: primaryValid);
+			TamperingNotifier.Raise();
 		}
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -745,21 +749,13 @@ namespace SecureValue
 			}
 			if (okA || okB)
 			{
-				string recovered = okA
-					? DecodeInlineString(_salt, a, rkA)
-					: DecodeInlineString(_saltB, b, rkB);
-				if (okA)
-				{
-					_saltB = Vault.RandomSalt();
-					SealBackupStore(recovered, backup: true);
-				}
-				else
-				{
-					_salt = Vault.RandomSalt();
-					SealBackupStore(recovered, backup: false);
-				}
-				TamperingNotifier.Raise();
-				return recovered;
+				string value = DecodeInlineString(
+					okA ? _salt : _saltB,
+					okA ? a : b,
+					okA ? rkA : rkB
+				);
+				RepairString(value, okA);
+				return value;
 			}
 			Vault.ThrowTampered();
 			return string.Empty;
@@ -801,18 +797,8 @@ namespace SecureValue
 			}
 			if (okA || okB)
 			{
-				value = okA ? Decode(_salt, _ciphers!, rkA) : Decode(_saltB, _ciphersB!, rkB);
-				if (okA)
-				{
-					_saltB = Vault.RandomSalt();
-					SealBackupStore(value, backup: true);
-				}
-				else
-				{
-					_salt = Vault.RandomSalt();
-					SealBackupStore(value, backup: false);
-				}
-				TamperingNotifier.Raise();
+				value = Decode(okA ? _salt : _saltB, okA ? _ciphers! : _ciphersB!, okA ? rkA : rkB);
+				RepairString(value, okA);
 				return true;
 			}
 			TamperingNotifier.Raise();
@@ -836,20 +822,8 @@ namespace SecureValue
 			}
 			if (okA || okB)
 			{
-				value = okA
-					? DecodeInlineString(_salt, a, rkA)
-					: DecodeInlineString(_saltB, b, rkB);
-				if (okA)
-				{
-					_saltB = Vault.RandomSalt();
-					SealBackupStore(value, backup: true);
-				}
-				else
-				{
-					_salt = Vault.RandomSalt();
-					SealBackupStore(value, backup: false);
-				}
-				TamperingNotifier.Raise();
+				value = DecodeInlineString(okA ? _salt : _saltB, okA ? a : b, okA ? rkA : rkB);
+				RepairString(value, okA);
 				return true;
 			}
 			TamperingNotifier.Raise();
@@ -873,75 +847,13 @@ namespace SecureValue
 			{
 				throw new ArgumentException("Destination too short.", nameof(destination));
 			}
-			if (_mode == StorageMode.Inline)
-			{
-				CopyToInline(destination);
-				return;
-			}
-			bool okA = Verify(_ciphers!, _length, _salt, _tag, out KeySet rkA);
-			bool okB = Verify(_ciphersB!, _length, _saltB, _tagB, out KeySet rkB);
-			if (okA && okB)
-			{
-				DecodeInto(rkA, _salt, _ciphers!, destination);
-				return;
-			}
-			if (okA || okB)
-			{
-				if (okA)
-				{
-					DecodeInto(rkA, _salt, _ciphers!, destination);
-				}
-				else
-				{
-					DecodeInto(rkB, _saltB, _ciphersB!, destination);
-				}
-				// Heal the damaged array from the just-decoded destination span.
-				ReadOnlySpan<char> plain = destination.Slice(0, _length);
-				if (okA)
-				{
-					_saltB = Vault.RandomSalt();
-					(_ciphersB, _tagB) = SealWords(plain, _length, _saltB);
-				}
-				else
-				{
-					_salt = Vault.RandomSalt();
-					(_ciphers, _tag) = SealWords(plain, _length, _salt);
-				}
-				TamperingNotifier.Raise();
-				return;
-			}
-			Vault.ThrowTampered();
-		}
-
-		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		private void CopyToInline(Span<char> destination)
-		{
-			Span<ulong> a = stackalloc ulong[InlineCapacity / 4];
-			Span<ulong> b = stackalloc ulong[InlineCapacity / 4];
-			CopyInlineWords(a, backup: false);
-			CopyInlineWords(b, backup: true);
-			bool okA = VerifyInline(_length, a, _salt, _tag, out KeySet rkA);
-			bool okB = VerifyInline(_length, b, _saltB, _tagB, out KeySet rkB);
-			if (okA && okB)
-			{
-				DecodeInto(rkA, _salt, a, destination);
-				return;
-			}
-			if (okA || okB)
-			{
-				if (okA)
-				{
-					DecodeInto(rkA, _salt, a, destination);
-				}
-				else
-				{
-					DecodeInto(rkB, _saltB, b, destination);
-				}
-				ResealInlineBackup(destination.Slice(0, _length), backup: okA);
-				TamperingNotifier.Raise();
-				return;
-			}
-			Vault.ThrowTampered();
+			bool valid =
+				_mode == StorageMode.Inline
+					? TryCopyToInline(destination, out _)
+					: TryCopyToHeap(destination, out _);
+			if (!valid)
+				// TryCopyTo already raised the tamper notification.
+				throw new TamperedException();
 		}
 
 		/// <summary>
@@ -975,6 +887,7 @@ namespace SecureValue
 				: TryCopyToHeap(destination, out charsWritten);
 		}
 
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		private bool TryCopyToHeap(Span<char> destination, out int charsWritten)
 		{
 			bool okA = Verify(_ciphers!, _length, _salt, _tag, out KeySet rkA);
@@ -987,26 +900,7 @@ namespace SecureValue
 			}
 			if (okA || okB)
 			{
-				if (okA)
-				{
-					DecodeInto(rkA, _salt, _ciphers!, destination);
-				}
-				else
-				{
-					DecodeInto(rkB, _saltB, _ciphersB!, destination);
-				}
-				ReadOnlySpan<char> plain = destination.Slice(0, _length);
-				if (okA)
-				{
-					_saltB = Vault.RandomSalt();
-					(_ciphersB, _tagB) = SealWords(plain, _length, _saltB);
-				}
-				else
-				{
-					_salt = Vault.RandomSalt();
-					(_ciphers, _tag) = SealWords(plain, _length, _salt);
-				}
-				TamperingNotifier.Raise();
+				RecoverInto(destination, okA, okA ? _ciphers! : _ciphersB!, okA ? rkA : rkB);
 				charsWritten = _length;
 				return true;
 			}
@@ -1015,6 +909,7 @@ namespace SecureValue
 			return false;
 		}
 
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		private bool TryCopyToInline(Span<char> destination, out int charsWritten)
 		{
 			Span<ulong> a = stackalloc ulong[InlineCapacity / 4];
@@ -1031,22 +926,37 @@ namespace SecureValue
 			}
 			if (okA || okB)
 			{
-				if (okA)
-				{
-					DecodeInto(rkA, _salt, a, destination);
-				}
-				else
-				{
-					DecodeInto(rkB, _saltB, b, destination);
-				}
-				ResealInlineBackup(destination.Slice(0, _length), backup: okA);
-				TamperingNotifier.Raise();
+				RecoverInto(destination, okA, okA ? a : b, okA ? rkA : rkB);
 				charsWritten = _length;
 				return true;
 			}
 			TamperingNotifier.Raise();
 			charsWritten = 0;
 			return false;
+		}
+
+		private void RecoverInto(
+			Span<char> destination,
+			bool primaryValid,
+			ReadOnlySpan<ulong> words,
+			in KeySet keys
+		)
+		{
+			DecodeInto(keys, primaryValid ? _salt : _saltB, words, destination);
+			ReadOnlySpan<char> plain = destination.Slice(0, _length);
+			if (_mode == StorageMode.Inline)
+				ResealInlineBackup(plain, backup: primaryValid);
+			else if (primaryValid)
+			{
+				_saltB = Vault.RandomSalt();
+				(_ciphersB, _tagB) = SealWords(plain, _length, _saltB);
+			}
+			else
+			{
+				_salt = Vault.RandomSalt();
+				(_ciphers, _tag) = SealWords(plain, _length, _salt);
+			}
+			TamperingNotifier.Raise();
 		}
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -1144,21 +1054,33 @@ namespace SecureValue
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public bool Equals(SecureString other)
 		{
-			return string.Equals(Decrypted, other.Decrypted, StringComparison.Ordinal);
+			int length = CheckedBufferLength();
+			char[]? rented = null;
+			Span<char> plain =
+				length <= 256
+					? stackalloc char[length]
+					: (rented = ArrayPool<char>.Shared.Rent(length)).AsSpan(0, length);
+			try
+			{
+				CopyTo(plain);
+				return other.SequenceEqual(plain);
+			}
+			finally
+			{
+				CryptographicOperations.ZeroMemory(MemoryMarshal.AsBytes(plain));
+				if (rented != null)
+				{
+					ArrayPool<char>.Shared.Return(rented);
+				}
+			}
 		}
 
-		/// <summary>
-		/// Compares the decrypted value with the given characters using a bounded stack
-		/// buffer or a rented buffer for larger values. Empty when never assigned
-		/// (compares empty against input); throws when tampered, with the same semantics
-		/// as <see cref="Decrypted"/>.
-		/// </summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		public bool SequenceEqual(ReadOnlySpan<char> value)
+		private int CheckedBufferLength()
 		{
 			if (_mode == StorageMode.Unassigned)
 			{
-				return value.IsEmpty;
+				return 0;
 			}
 			if (!StoreIsCoherent())
 			{
@@ -1172,11 +1094,24 @@ namespace SecureValue
 			{
 				Vault.ThrowTampered();
 			}
+			return _length;
+		}
+
+		/// <summary>
+		/// Compares the decrypted value with the given characters using a bounded stack
+		/// buffer or a rented buffer for larger values. Empty when never assigned
+		/// (compares empty against input); throws when tampered, with the same semantics
+		/// as <see cref="Decrypted"/>.
+		/// </summary>
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public bool SequenceEqual(ReadOnlySpan<char> value)
+		{
+			int length = CheckedBufferLength();
 			char[]? rented = null;
 			Span<char> plain =
-				_length <= 256
-					? stackalloc char[_length]
-					: (rented = ArrayPool<char>.Shared.Rent(_length)).AsSpan(0, _length);
+				length <= 256
+					? stackalloc char[length]
+					: (rented = ArrayPool<char>.Shared.Rent(length)).AsSpan(0, length);
 			try
 			{
 				CopyTo(plain);
@@ -1569,15 +1504,27 @@ namespace SecureValue
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public override int GetHashCode()
 		{
-			string s = Decrypted;
-			unchecked
+			int length = CheckedBufferLength();
+			char[]? rented = null;
+			Span<char> plain =
+				length <= 256
+					? stackalloc char[length]
+					: (rented = ArrayPool<char>.Shared.Rent(length)).AsSpan(0, length);
+			try
 			{
+				CopyTo(plain);
 				int hash = 17;
-				for (int i = 0; i < s.Length; i++)
-				{
-					hash = hash * 31 + s[i];
-				}
+				foreach (char c in plain)
+					hash = unchecked(hash * 31 + c);
 				return hash;
+			}
+			finally
+			{
+				CryptographicOperations.ZeroMemory(MemoryMarshal.AsBytes(plain));
+				if (rented != null)
+				{
+					ArrayPool<char>.Shared.Return(rented);
+				}
 			}
 		}
 

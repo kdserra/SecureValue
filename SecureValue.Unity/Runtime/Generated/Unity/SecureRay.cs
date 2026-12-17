@@ -27,12 +27,10 @@ namespace SecureValue.Unity
 		public SecureRay(Ray value)
 		{
 			_serialized = default;
-			_cellA = default;
-			_cellB = default;
 			Vector3 o = value.origin;
 			Vector3 d = value.direction;
-			_cellA.Protect(W(o.x, o.y), W(o.z, d.x));
-			_cellB.Protect(W(d.y, d.z));
+			_cellA = new Cell128(W(o.x, o.y), W(o.z, d.x));
+			_cellB = new Cell(W(d.y, d.z));
 		}
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -112,7 +110,7 @@ namespace SecureValue.Unity
 
 		void UnityEngine.ISerializationCallbackReceiver.OnBeforeSerialize()
 		{
-			_serialized = ((ISecureSerialization)this).SaveToSerialized();
+			_serialized = UnitySerialization.Save(this);
 		}
 
 		void UnityEngine.ISerializationCallbackReceiver.OnAfterDeserialize()

@@ -22,16 +22,25 @@ namespace SecureValue
 		/// Encrypts a plaintext word into both copies with independent fresh salts.
 		/// </summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		public void Protect(ulong plain)
+		internal Cell(ulong plain)
 		{
 			// Independent salts: the copies must never share encryption material,
 			// or one flipped salt word would kill both (and identical plaintexts
 			// would seal to identical ciphertext).
+#if UNITY_5_3_OR_NEWER
+			Vault.RandomSaltPair(out _salt, out _saltB);
+			(_cipher, _tag) = Vault.Seal(plain, _salt);
+#else
+			// Interleaving the draws and seals schedules better on the .NET JIT.
 			_salt = Vault.RandomSalt();
 			(_cipher, _tag) = Vault.Seal(plain, _salt);
 			_saltB = Vault.RandomSalt();
+#endif
 			(_cipherB, _tagB) = Vault.Seal(plain, _saltB);
 		}
+
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public void Protect(ulong plain) => this = new Cell(plain);
 
 		/// <summary>
 		/// Verifies both copies' tags and decrypts. A singly-tampered value restores
@@ -44,15 +53,18 @@ namespace SecureValue
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public ulong Unprotect()
 		{
-			bool okA = TagMatches(_salt, _cipher, _tag);
-			bool okB = TagMatches(_saltB, _cipherB, _tagB);
+			KeySet primary = Vault.DeriveProcessKeys(_salt);
+			bool okA = TagMatches(_salt, _cipher, _tag, primary.K3);
+			bool okB = TagMatches(_saltB, _cipherB, _tagB, Vault.DeriveProcessTagKey(_saltB));
 			if (okA && okB)
 			{
-				// Fast path: both tags verified, only the primary copy decrypted.
-				// The tag needs only the tag key; the full subkeys are derived
-				// once here for the winning decrypt instead of twice up front.
-				return BlockCipher.DecryptCore(_cipher, Vault.DeriveProcessKeys(_salt));
+				return BlockCipher.DecryptCore(_cipher, primary);
 			}
+			return Recover(okA, okB, primary);
+		}
+
+		private ulong Recover(bool okA, bool okB, in KeySet primary)
+		{
 			if (!okA && !okB && IsUnset)
 			{
 				// Never assigned: reads default.
@@ -60,7 +72,7 @@ namespace SecureValue
 			}
 			if (okA)
 			{
-				ulong plain = BlockCipher.DecryptCore(_cipher, Vault.DeriveProcessKeys(_salt));
+				ulong plain = BlockCipher.DecryptCore(_cipher, primary);
 				// Heal before raising: a handler re-reading the value sees a
 				// healthy cell instead of recursing into another event.
 				ResealBackup(plain, backup: true);
@@ -90,13 +102,19 @@ namespace SecureValue
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public bool TryUnprotect(out ulong plain)
 		{
-			bool okA = TagMatches(_salt, _cipher, _tag);
-			bool okB = TagMatches(_saltB, _cipherB, _tagB);
+			KeySet primary = Vault.DeriveProcessKeys(_salt);
+			bool okA = TagMatches(_salt, _cipher, _tag, primary.K3);
+			bool okB = TagMatches(_saltB, _cipherB, _tagB, Vault.DeriveProcessTagKey(_saltB));
 			if (okA && okB)
 			{
-				plain = BlockCipher.DecryptCore(_cipher, Vault.DeriveProcessKeys(_salt));
+				plain = BlockCipher.DecryptCore(_cipher, primary);
 				return true;
 			}
+			return TryRecover(okA, okB, primary, out plain);
+		}
+
+		private bool TryRecover(bool okA, bool okB, in KeySet primary, out ulong plain)
+		{
 			if (!okA && !okB && IsUnset)
 			{
 				plain = 0UL;
@@ -105,7 +123,7 @@ namespace SecureValue
 			if (okA || okB)
 			{
 				plain = okA
-					? BlockCipher.DecryptCore(_cipher, Vault.DeriveProcessKeys(_salt))
+					? BlockCipher.DecryptCore(_cipher, primary)
 					: BlockCipher.DecryptCore(_cipherB, Vault.DeriveProcessKeys(_saltB));
 				ResealBackup(plain, backup: okA);
 				TamperingNotifier.Raise();
@@ -144,13 +162,13 @@ namespace SecureValue
 		/// never valid.
 		/// </summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		private static bool TagMatches(ulong salt, ulong cipher, uint tag)
+		private static bool TagMatches(ulong salt, ulong cipher, uint tag, ulong tagKey)
 		{
 			if (salt == 0UL && cipher == 0UL && tag == 0U)
 			{
 				return false;
 			}
-			return Mac.ComputeTag(cipher, Vault.DeriveProcessTagKey(salt)) == tag;
+			return Mac.ComputeTag(cipher, tagKey) == tag;
 		}
 
 		/// <summary>Internal test hook: exposes the primary cipher word.</summary>

@@ -25,8 +25,7 @@ namespace SecureValue.Unity
 		public SecureVector3(Vector3 value)
 		{
 			_serialized = default;
-			_cell = default;
-			_cell.Protect(EncLo(value), EncHi(value));
+			_cell = new Cell128(EncLo(value), EncHi(value));
 		}
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -81,7 +80,7 @@ namespace SecureValue.Unity
 
 		void UnityEngine.ISerializationCallbackReceiver.OnBeforeSerialize()
 		{
-			_serialized = ((ISecureSerialization)this).SaveToSerialized();
+			_serialized = UnitySerialization.Save(this);
 		}
 
 		void UnityEngine.ISerializationCallbackReceiver.OnAfterDeserialize()

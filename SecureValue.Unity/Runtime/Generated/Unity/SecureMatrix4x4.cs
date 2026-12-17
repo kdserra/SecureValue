@@ -28,14 +28,10 @@ namespace SecureValue.Unity
 		public SecureMatrix4x4(Matrix4x4 m)
 		{
 			_serialized = default;
-			_cellA = default;
-			_cellB = default;
-			_cellC = default;
-			_cellD = default;
-			_cellA.Protect(W(m.m00, m.m01), W(m.m02, m.m03));
-			_cellB.Protect(W(m.m10, m.m11), W(m.m12, m.m13));
-			_cellC.Protect(W(m.m20, m.m21), W(m.m22, m.m23));
-			_cellD.Protect(W(m.m30, m.m31), W(m.m32, m.m33));
+			_cellA = new Cell128(W(m.m00, m.m01), W(m.m02, m.m03));
+			_cellB = new Cell128(W(m.m10, m.m11), W(m.m12, m.m13));
+			_cellC = new Cell128(W(m.m20, m.m21), W(m.m22, m.m23));
+			_cellD = new Cell128(W(m.m30, m.m31), W(m.m32, m.m33));
 		}
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -84,27 +80,23 @@ namespace SecureValue.Unity
 			bool okD = _cellD.TryUnprotect(out ulong loD, out ulong hiD);
 			if (okA && okB && okC && okD)
 			{
-				var a = (Lo: loA, Hi: hiA);
-				var b = (Lo: loB, Hi: hiB);
-				var c = (Lo: loC, Hi: hiC);
-				var d = (Lo: loD, Hi: hiD);
 				Matrix4x4 m = default;
-				m.m00 = F(a.Lo);
-				m.m01 = F(a.Lo >> 32);
-				m.m02 = F(a.Hi);
-				m.m03 = F(a.Hi >> 32);
-				m.m10 = F(b.Lo);
-				m.m11 = F(b.Lo >> 32);
-				m.m12 = F(b.Hi);
-				m.m13 = F(b.Hi >> 32);
-				m.m20 = F(c.Lo);
-				m.m21 = F(c.Lo >> 32);
-				m.m22 = F(c.Hi);
-				m.m23 = F(c.Hi >> 32);
-				m.m30 = F(d.Lo);
-				m.m31 = F(d.Lo >> 32);
-				m.m32 = F(d.Hi);
-				m.m33 = F(d.Hi >> 32);
+				m.m00 = F(loA);
+				m.m01 = F(loA >> 32);
+				m.m02 = F(hiA);
+				m.m03 = F(hiA >> 32);
+				m.m10 = F(loB);
+				m.m11 = F(loB >> 32);
+				m.m12 = F(hiB);
+				m.m13 = F(hiB >> 32);
+				m.m20 = F(loC);
+				m.m21 = F(loC >> 32);
+				m.m22 = F(hiC);
+				m.m23 = F(hiC >> 32);
+				m.m30 = F(loD);
+				m.m31 = F(loD >> 32);
+				m.m32 = F(hiD);
+				m.m33 = F(hiD >> 32);
 				value = m;
 				return true;
 			}
@@ -127,7 +119,7 @@ namespace SecureValue.Unity
 
 		void UnityEngine.ISerializationCallbackReceiver.OnBeforeSerialize()
 		{
-			_serialized = ((ISecureSerialization)this).SaveToSerialized();
+			_serialized = UnitySerialization.Save(this);
 		}
 
 		void UnityEngine.ISerializationCallbackReceiver.OnAfterDeserialize()

@@ -30,11 +30,8 @@ namespace SecureValue.Numerics
 #if UNITY_5_3_OR_NEWER
 			_serialized = default;
 #endif
-			_cellA = default;
-			_cellB = default;
-			_cellB = default;
-			_cellA.Protect(W(m.M11, m.M12), W(m.M21, m.M22));
-			_cellB.Protect(W(m.M31, m.M32));
+			_cellA = new Cell128(W(m.M11, m.M12), W(m.M21, m.M22));
+			_cellB = new Cell(W(m.M31, m.M32));
 		}
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -128,7 +125,7 @@ namespace SecureValue.Numerics
 
 		void UnityEngine.ISerializationCallbackReceiver.OnBeforeSerialize()
 		{
-			_serialized = ((ISecureSerialization)this).SaveToSerialized();
+			_serialized = UnitySerialization.Save(this);
 		}
 
 		void UnityEngine.ISerializationCallbackReceiver.OnAfterDeserialize()

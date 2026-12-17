@@ -45,12 +45,20 @@ namespace SecureValue
 		}
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		internal static uint ComputeTag(ulong prefix, ReadOnlySpan<ulong> ciphers, in KeySet rk)
+		internal static uint ComputeTag(
+			ulong prefix,
+			ReadOnlySpan<ulong> ciphers,
+			in KeySet rk,
+			int firstIndex = 0
+		)
 		{
 			ulong acc = TagMix(rk.K0 ^ prefix, rk.K3);
 			for (int i = 0; i < ciphers.Length; i++)
 			{
-				acc = TagMix(acc ^ ciphers[i] ^ ((ulong)i * 0x9E3779B97F4A7C15UL), rk.K3);
+				acc = TagMix(
+					acc ^ ciphers[i] ^ ((ulong)(i + firstIndex) * 0x9E3779B97F4A7C15UL),
+					rk.K3
+				);
 			}
 			return (uint)(TagMix(acc, rk.K3) >> 24);
 		}

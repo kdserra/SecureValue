@@ -99,7 +99,15 @@ namespace SecureValue.Unity
 				Action<int, double> write
 			)
 			{
-				var parts = Array.ConvertAll(values, value => read(value));
+				var firstParts = read(values[0]);
+				Span<bool> mixed = stackalloc bool[labels.Length];
+				mixed.Clear();
+				for (int index = 1; index < values.Length && !mixedPresence; index++)
+				{
+					var other = read(values[index]);
+					for (int i = 0; i < labels.Length; i++)
+						mixed[i] |= !firstParts[i].Equals(other[i]);
+				}
 				float line = EditorGUIUtility.singleLineHeight;
 				float stride = line + EditorGUIUtility.standardVerticalSpacing;
 				bool header = rect.height >= line + Rows * stride - 0.5f;
@@ -133,11 +141,8 @@ namespace SecureValue.Unity
 							EditorStyles.label.CalcSize(labels[i]).x + 2,
 							width * 0.5f
 						);
-						TNumber initial = parts[0][i];
-						EditorGUI.showMixedValue =
-							oldMixed
-							|| mixedPresence
-							|| Array.Exists(parts, p => !initial.Equals(p[i]));
+						TNumber initial = firstParts[i];
+						EditorGUI.showMixedValue = oldMixed || mixedPresence || mixed[i];
 						EditorGUI.BeginChangeCheck();
 						TNumber next = drawField(field, labels[i], initial);
 						if (EditorGUI.EndChangeCheck())
