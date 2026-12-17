@@ -54,7 +54,9 @@ jobs:
           # actions/checkout, so there is no local .git for gh to infer the
           # repo from (without -R it dies with "not a git repository" and the
           # loop below would silently conclude there is nothing to do).
-          LIST=$(gh -R "$GITHUB_REPOSITORY" release list --limit 10 --json tagName --jq '.[].tagName') \
+          # Keep the long automatic benchmark suite on stable releases.
+          # A preview can still be selected by tag via workflow_dispatch.
+          LIST=$(gh -R "$GITHUB_REPOSITORY" release list --exclude-drafts --exclude-pre-releases --limit 10 --json tagName --jq '.[].tagName') \
             || { echo "::error::gh release list failed; refusing to no-op silently."; exit 1; }
           TAG=""
           for t in $LIST; do

@@ -1,8 +1,9 @@
 name: Build, test, release
 
 # Single workflow, single job, single runner per event.
-# - pull_request and master push: auto-format, re-stage Unity Generated
+# - pull_request and pushes to master or dev: auto-format, re-stage Unity Generated
 #   sources, build, test.
+# - dev push: publish a prerelease for each tested commit, without push-back.
 # - master push only: push back format drift (chore, [skip ci]), then staging
 #   drift (chore, [skip ci]), then semantic-release (feat: -> minor,
 #   fix:/perf: -> patch, BREAKING CHANGE or `!` -> major (the configured
@@ -16,14 +17,14 @@ name: Build, test, release
 # commit messages is what suppresses retriggering (no loop).
 on:
   push:
-    branches: [master]
+    branches: [master, dev]
   pull_request:
 
-# Serialize runs on the same ref so two rapid master pushes cannot race the
-# staging push-back against each other (second run queues behind the first).
+# Serialize version allocation and retain queued dev pushes.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
+  queue: ${{ github.ref == 'refs/heads/dev' && 'max' || 'single' }}
 
 permissions:
   actions: read # recover this workflow run's package on a retry
@@ -53,8 +54,8 @@ jobs:
           dotnet tool restore
           dotnet csharpier format .
 
-      - name: Commit format drift back (push only)
-        if: github.event_name == 'push'
+      - name: Commit format drift back (master only)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -72,8 +73,8 @@ jobs:
       - name: Sync Unity Generated staging
         run: dotnet run Tools/build-unity-package.cs
 
-      - name: Commit Unity staging drift back (push only)
-        if: github.event_name == 'push'
+      - name: Commit Unity staging drift back (master only)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -129,19 +130,19 @@ jobs:
           test -f "$PAYLOAD" || (echo "::error::Persistence payload file missing before validate run — init did not produce one." && exit 1)
           dotnet test SecureValue.slnx -c Release --no-build --nologo -v normal --logger "console;verbosity=normal" --filter "FullyQualifiedName~PersistenceTests"
 
-      - name: Setup Node (push only)
-        if: github.event_name == 'push'
+      - name: Setup Node (master only)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
         uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
 
-      - name: Install release tooling (push only)
-        if: github.event_name == 'push'
+      - name: Install release tooling (master only)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
         run: npm ci
 
-      - name: Semantic release (push only; quiet no-op without qualifying commits)
-        if: github.event_name == 'push'
+      - name: Semantic release (master only; quiet no-op without qualifying commits)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
         run: npx semantic-release
         env:
           # Automatic per-run token — no secret to create. Requires the repo's
@@ -149,6 +150,44 @@ jobs:
           # ("Read and write permissions"); the permissions: block above then
           # scopes it to the minimum this workflow needs.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Prepare dev preview
+        if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+        id: preview
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Reserve one version per commit. Separate tags keep previews out
+          # of semantic-release's v* history, even after merging dev.
+          tag=$(git tag --points-at "$GITHUB_SHA" --list 'dev-v*-preview')
+          draft=
+          if [[ -z "$tag" ]]; then
+            latest=$(git tag --list | sed -En '
+              s/^v([0-9]+\.[0-9]+\.[0-9]+)$/\1/p
+              s/^dev-v([0-9]+\.[0-9]+\.[0-9]+)-preview$/\1/p
+            ' | sort -V | tail -1)
+            IFS=. read -r major minor patch <<< "${latest:?No release tags found}"
+            tag="dev-v$major.$minor.$((patch + 1))-preview"
+          else
+            [[ "$tag" =~ ^dev-v[0-9]+\.[0-9]+\.[0-9]+-preview$ ]] || exit 1
+            # A previous attempt may have pushed the tag but not the draft.
+            draft=$(gh release view "$tag" --json isDraft --jq .isDraft) || draft=
+            if [[ "$draft" == false ]]; then
+              echo "$tag already published. Reuse this run's NuGet artifact on retry."
+              exit 0
+            fi
+          fi
+          version=${tag#dev-v}
+          dotnet run Tools/bump-versions.cs -- "$version"
+          dotnet run Tools/collect-release-assets.cs -- "$version" --for-upload
+          dotnet run Tools/pack-unitypackage.cs
+          if [[ -z "$draft" ]]; then
+            git push origin "$GITHUB_SHA:refs/tags/$tag"
+            gh release create "$tag" --verify-tag --draft --prerelease --title "$version" \
+              --notes "Preview of dev at $GITHUB_SHA."
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
       - name: Preserve NuGet package for retries
         if: github.event_name == 'push' && hashFiles('dist/release/*.nupkg') != ''
@@ -159,6 +198,15 @@ jobs:
           if-no-files-found: error
           retention-days: 30 # GitHub Actions rerun window
           overwrite: true
+
+      - name: Publish GitHub preview
+        if: steps.preview.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.preview.outputs.tag }}
+        run: |
+          gh release upload "$TAG" dist/release/*.nupkg dist/release/*.zip dist/SecureValue.unitypackage --clobber
+          gh release edit "$TAG" --draft=false --prerelease --latest=false
 
       # A retry keeps its run ID. A push that never produced a release has
       # no package to recover, even when another push has since released.
@@ -178,8 +226,7 @@ jobs:
           name: nuget-package
           path: dist/release
 
-      # This runs after semantic-release has uploaded dist/release/*.nupkg to the
-      # GitHub release. NuGet/login exchanges this run's OIDC identity for a
+      # After GitHub publication, NuGet/login exchanges this run's OIDC identity for a
       # short-lived NuGet key; no long-lived NuGet API key is stored.
       - name: NuGet login (Trusted Publishing)
         if: github.event_name == 'push' && hashFiles('dist/release/*.nupkg') != ''
