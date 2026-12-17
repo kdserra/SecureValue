@@ -1,3 +1,109 @@
+## [v3.1.5](https://github.com/kdserra/SecureValue/compare/v3.1.4...v3.1.5) (2026-12-17)
+
+### Bug Fixes
+
+* minor regressions, increase reliability, add tests ([f1e113e](https://github.com/kdserra/SecureValue/commit/f1e113e8d1c5f9751e13b8901ffb0ef971a1f40b))
+
+### Performance Improvements
+
+* optimize encryption, authentication and serialization hot paths ([e1b5ef1](https://github.com/kdserra/SecureValue/commit/e1b5ef125932b0ee85eea8e1dd188417a3de50a4))
+* optimize runtime, serialization and Unity drawers ([63992e7](https://github.com/kdserra/SecureValue/commit/63992e72fbe951557e41f6f1abec3ec4a057794c))
+
+  - Reduce redundant key generation during encryption.
+  - Optimize string serialization and deserialization.
+  - Improve Unity performance through aggressive inlining.
+  - Reduce unnecessary memory allocations.
+  - Existing serialized data remains fully compatible.
+
+  Performance Comparison Benchmarks
+
+  Unity Editor â€” Mono
+  | Operation | Before | After | Time reduction |
+  |---|---:|---:|---:|
+  | WriteInt | 64.6 ns | 64.0 ns | 0.9% |
+  | ReadInt | 23.5 ns | 21.3 ns | **9.4%** |
+  | WriteFloat | 67.1 ns | 68.7 ns | âˆ’2.4% |
+  | ReadFloat | 39.5 ns | 35.9 ns | **9.1%** |
+  | WriteString | 826.3 ns | 709.7 ns | **14.1%** |
+  | ReadString | 467.8 ns | 431.3 ns | **7.8%** |
+
+  IL2CPP â€” Windows x64
+  | Operation | Before | After | Time reduction |
+  |---|---:|---:|---:|
+  | WriteInt | 87.3 ns | 69.8 ns | **20.0%** |
+  | ReadInt | 30.8 ns | 24.5 ns | **20.5%** |
+  | WriteFloat | 85.7 ns | 69.7 ns | **18.7%** |
+  | ReadFloat | 31.2 ns | 24.5 ns | **21.5%** |
+  | WriteString | 666.9 ns | 581.6 ns | **12.8%** |
+  | ReadString | 378.0 ns | 359.3 ns | **4.9%** |
+
+  .NET 10 results
+  | Operation | Before | After | Time reduction |
+  |---|---:|---:|---:|
+  | Int read | 16.05 ns | 13.45 ns | **16.2%** |
+  | Float read | 17.85 ns | 15.15 ns | **15.1%** |
+  | GUID round trip | 104.15 ns | 87.95 ns | **15.6%** |
+  | Short string equality | 183.75 ns | 131.2 ns | **28.6%** |
+  | Short string hash | 93.55 ns | 69.85 ns | **25.3%** |
+  | BigInteger write | 229.5 ns | 170.3 ns | **25.8%** |
+  Primitive writes were approximately unchanged on .NET 10.
+
+  Managed allocations
+  | Operation | Before | After |
+  |---|---:|---:|
+  | Short string equality | 96 B | **0 B** |
+  | Short string hash | 48 B | **0 B** |
+  | 257-character string equality | 1,072 B | **0 B** |
+  | Short string serialization | 560 B | **176 B** |
+  | 257-character string serialization | 3,536 B | **1,168 B** |
+  | BigInteger write | 256 B | **128 B** |
+  | BigInteger serialization | 648 B | **200 B** |
+* optimize runtime, serialization and Unity drawers ([ec90dbc](https://github.com/kdserra/SecureValue/commit/ec90dbc43f5f472b66955749c6b7f12ae1a14422))
+* optimize serialization, strings and 128-bit wrappers ([b78cff5](https://github.com/kdserra/SecureValue/commit/b78cff5e987e4eb259fdf480b8e25e15f9bbc079))
+
+  Optimizations
+
+  - Direct authenticated deserialization without intermediate arrays.
+  - Span-based string concatenation with securely cleared temporary buffers.
+  - Direct string hashing using the existing hash algorithm.
+  - Generated inline string decoding.
+  - Optimized GUID bit conversion.
+  - Faster 128-bit encryption wrapper reads and default-value handling.
+  - Pooled large BigInteger write and recovery buffers.
+  - Paired authentication during serialization.
+  - Optimized UTF-16 processing and Unity vector conversions.
+  - Existing serialized data remains fully compatible.
+
+  Performance improvements
+  Each percentage represents the reduction in execution time.
+
+  | Operation | .NET | Unity Editor | IL2CPP |
+  |---|---:|---:|---:|
+  | Load string, 7 chars | 21.6% | **56.2%** | **66.9%** |
+  | Load string, 16 chars | 18.9% | **51.4%** | **66.4%** |
+  | Load string, 43 chars | 6.9% | 26.4% | 32.4% |
+  | String concatenation, 7+7 | 2.9% | **45.2%** | **49.6%** |
+  | String hashing, 7 chars | 29.7% | **60.6%** | **45.0%** |
+  | String hashing, 43 chars | 17.6% | 36.2% | 31.9% |
+  | GUID read | 10.4% | **51.9%** | **43.4%** |
+  | Unassigned GUID read | **75.5%** | **81.6%** | **87.9%** |
+  | BigInteger load, 256 bits | 6.3% | 29.1% | 36.8% |
+  | BigInteger write, 8,192 bits | 4.3% | 7.7% | 18.4% |
+
+  Allocation improvements
+  Measured on .NET 10.
+
+  | Operation | Before | After | Reduction |
+  |---|---:|---:|---:|
+  | Load string, 7 chars | 256 B | 0 B | **100%** |
+  | Load string, 16 chars | 320 B | 0 B | **100%** |
+  | Load string, 43 chars | 544 B | 224 B | 59% |
+  | Load string, 1,024 chars | 8,384 B | 4,144 B | 51% |
+  | Concatenate 7+7 chars | 136 B | 0 B | **100%** |
+  | Concatenate 43+43 chars | 824 B | 400 B | 51% |
+  | BigInteger load, 256 bits | 352 B | 128 B | 64% |
+  | BigInteger write, 8,192 bits | 3,168 B | 2,112 B | 33% |
+
 ## [3.1.4](https://github.com/kdserra/SecureValue/compare/v3.1.3...v3.1.4) (2026-12-10)
 
 ### Bug Fixes
