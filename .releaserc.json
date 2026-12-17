@@ -3,7 +3,7 @@
   "preset": "conventionalcommits",
   "plugins": [
     "@semantic-release/commit-analyzer",
-    "@semantic-release/release-notes-generator",
+    "./Tools/release-notes.mjs",
     "@semantic-release/changelog",
     [
       "@semantic-release/exec",

@@ -5,7 +5,7 @@ name: Benchmarks (release assets)
 # downstream events for GITHUB_TOKEN actions — a `release` trigger would never
 # fire (verified: v1.1.0 published cleanly with this file on master and no run
 # started). Run-completion events are NOT suppressed, so `workflow_run` fires
-# reliably. The resolve step below then finds the newest release still missing
+# reliably. The resolve step targets the pushed preview or newest release missing
 # benchmark assets; fully-benchmarked states (e.g. plain push/PR completions)
 # exit in seconds. Separate workflow (own concurrency group) so the long runs
 # never slow down build/test/release.
@@ -25,6 +25,7 @@ on:
 concurrency:
   group: benchmarks
   cancel-in-progress: false
+  queue: max
 
 permissions:
   contents: write # read release assets + upload benchmark files
@@ -44,6 +45,7 @@ jobs:
         id: resolve
         env:
           REQUESTED_TAG: ${{ inputs.tag }}
+          DEV_SHA: ${{ github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'dev' && github.event.workflow_run.head_sha || '' }}
         run: |
           if [ -n "$REQUESTED_TAG" ] && [ "$REQUESTED_TAG" != "auto" ]; then
             echo "tag=$REQUESTED_TAG" >> "$GITHUB_OUTPUT"
@@ -54,9 +56,19 @@ jobs:
           # actions/checkout, so there is no local .git for gh to infer the
           # repo from (without -R it dies with "not a git repository" and the
           # loop below would silently conclude there is nothing to do).
-          # Keep the long automatic benchmark suite on stable releases.
-          # A preview can still be selected by tag via workflow_dispatch.
-          LIST=$(gh -R "$GITHUB_REPOSITORY" release list --exclude-drafts --exclude-pre-releases --limit 10 --json tagName --jq '.[].tagName') \
+          # Slow suites can queue behind many later pushes. Match the exact
+          # preview tag even when it has dropped out of the latest ten.
+          if [[ -n "$DEV_SHA" ]]; then
+            [[ "$DEV_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
+            TAG=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/dev-v" \
+              --jq ".[] | select(.object.sha == \"$DEV_SHA\") | .ref | split(\"/\")[-1]")
+            if [[ -z "$TAG" ]]; then exit 0; fi
+            [[ "$TAG" =~ ^dev-v[0-9]+\.[0-9]+\.[0-9]+-preview$ ]] || exit 1
+            draft=$(gh -R "$GITHUB_REPOSITORY" release view "$TAG" --json isDraft --jq .isDraft)
+            if [[ "$draft" == false ]]; then echo "tag=$TAG" >> "$GITHUB_OUTPUT"; fi
+            exit 0
+          fi
+          LIST=$(gh -R "$GITHUB_REPOSITORY" release list --exclude-drafts --limit 10 --json tagName --jq '.[].tagName') \
             || { echo "::error::gh release list failed; refusing to no-op silently."; exit 1; }
           TAG=""
           for t in $LIST; do
@@ -120,6 +132,8 @@ jobs:
           if echo "$ASSETS" | grep -qx 'Benchmark-All.md'; then HAS_ALL=true; fi
           echo "has-int=$HAS_INT" >> "$GITHUB_OUTPUT"
           echo "has-all=$HAS_ALL" >> "$GITHUB_OUTPUT"
+          version=${TAG#dev-}
+          echo "version=${version#v}" >> "$GITHUB_OUTPUT"
           if [ "$HAS_INT" = "true" ] && [ "$HAS_ALL" = "true" ]; then
             echo "Both benchmark files already attached to $TAG — nothing to do."
           fi
@@ -127,8 +141,8 @@ jobs:
       - name: Run IntFloatString benchmarks
         if: steps.resolve.outputs.tag != '' && steps.gate.outputs.has-int == 'false'
         env:
-          TAG: ${{ steps.resolve.outputs.tag }}
-        run: dotnet run .benchmark-tool-source/Tools/collect-benchmark-results.cs -- "${TAG#v}" IntFloatString
+          VERSION: ${{ steps.gate.outputs.version }}
+        run: dotnet run .benchmark-tool-source/Tools/collect-benchmark-results.cs -- "$VERSION" IntFloatString
 
       - name: Upload Benchmark-IntFloatString.md
         # Uploaded BEFORE the slow suite starts, so the fast results survive
@@ -141,8 +155,8 @@ jobs:
       - name: Run All benchmarks
         if: steps.resolve.outputs.tag != '' && steps.gate.outputs.has-all == 'false'
         env:
-          TAG: ${{ steps.resolve.outputs.tag }}
-        run: dotnet run .benchmark-tool-source/Tools/collect-benchmark-results.cs -- "${TAG#v}" All
+          VERSION: ${{ steps.gate.outputs.version }}
+        run: dotnet run .benchmark-tool-source/Tools/collect-benchmark-results.cs -- "$VERSION" All
 
       - name: Upload Benchmark-All.md
         if: steps.resolve.outputs.tag != '' && steps.gate.outputs.has-all == 'false'

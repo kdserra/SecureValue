@@ -3,9 +3,9 @@ name: Build, test, release
 # Single workflow, single job, single runner per event.
 # - pull_request and pushes to master or dev: auto-format, re-stage Unity Generated
 #   sources, build, test.
-# - dev push: publish a prerelease for each tested commit, without push-back.
-# - master push only: push back format drift (chore, [skip ci]), then staging
-#   drift (chore, [skip ci]), then semantic-release (feat: -> minor,
+# - Both branches push back format and staging drift with [skip ci].
+# - dev push: publish a prerelease for each tested commit.
+# - master push only: semantic-release (feat: -> minor,
 #   fix:/perf: -> patch, BREAKING CHANGE or `!` -> major (the configured
 #   `conventionalcommits` preset honors both; the plugins' angular default
 #   cannot parse `!` — see TECHNICAL_INFO Session 230); chore:/docs:/ci: and
@@ -54,8 +54,8 @@ jobs:
           dotnet tool restore
           dotnet csharpier format .
 
-      - name: Commit format drift back (master only)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+      - name: Commit format drift back (push only)
+        if: github.event_name == 'push'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -73,8 +73,8 @@ jobs:
       - name: Sync Unity Generated staging
         run: dotnet run Tools/build-unity-package.cs
 
-      - name: Commit Unity staging drift back (master only)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+      - name: Commit Unity staging drift back (push only)
+        if: github.event_name == 'push'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -130,16 +130,20 @@ jobs:
           test -f "$PAYLOAD" || (echo "::error::Persistence payload file missing before validate run — init did not produce one." && exit 1)
           dotnet test SecureValue.slnx -c Release --no-build --nologo -v normal --logger "console;verbosity=normal" --filter "FullyQualifiedName~PersistenceTests"
 
-      - name: Setup Node (master only)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+      - name: Setup Node (push only)
+        if: github.event_name == 'push'
         uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
 
-      - name: Install release tooling (master only)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+      - name: Install release tooling (push only)
+        if: github.event_name == 'push'
         run: npm ci
+
+      - name: Test release notes
+        if: github.event_name == 'push'
+        run: node --test Tools/release-notes.test.mjs
 
       - name: Semantic release (master only; quiet no-op without qualifying commits)
         if: github.event_name == 'push' && github.ref == 'refs/heads/master'
@@ -183,9 +187,10 @@ jobs:
           dotnet run Tools/collect-release-assets.cs -- "$version" --for-upload
           dotnet run Tools/pack-unitypackage.cs
           if [[ -z "$draft" ]]; then
+            node Tools/preview-notes.mjs "$tag" > "$RUNNER_TEMP/preview.md"
             git push origin "$GITHUB_SHA:refs/tags/$tag"
             gh release create "$tag" --verify-tag --draft --prerelease --title "$version" \
-              --notes "Preview of dev at $GITHUB_SHA."
+              --notes-file "$RUNNER_TEMP/preview.md"
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
