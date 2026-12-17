@@ -141,9 +141,9 @@ jobs:
         if: github.event_name == 'push'
         run: npm ci
 
-      - name: Test release notes
+      - name: Test preview numbering and release notes
         if: github.event_name == 'push'
-        run: node --test Tools/release-notes.test.mjs
+        run: node --test Tools/preview-version.test.mjs Tools/release-notes.test.mjs
 
       - name: Semantic release (master only; quiet no-op without qualifying commits)
         if: github.event_name == 'push' && github.ref == 'refs/heads/master'
@@ -162,18 +162,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # Reserve one version per commit. The SemVer prerelease suffix
-          # keeps previews out of the stable release history on master.
-          tag=$(git tag --points-at "$GITHUB_SHA" --list 'v*-preview')
+          # A stable release may have landed while this run was testing.
+          git fetch origin --tags --no-recurse-submodules
+          tag=$(node Tools/preview-version.mjs)
           draft=
-          if [[ -z "$tag" ]]; then
-            latest=$(git tag --list | sed -En '
-              s/^v([0-9]+\.[0-9]+\.[0-9]+)(-preview)?$/\1/p
-            ' | sort -V | tail -1)
-            IFS=. read -r major minor patch <<< "${latest:?No release tags found}"
-            tag="v$major.$minor.$((patch + 1))-preview"
-          else
-            [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-preview$ ]] || exit 1
+          if git show-ref --verify --quiet "refs/tags/$tag"; then
             # A previous attempt may have pushed the tag but not the draft.
             draft=$(gh release view "$tag" --json isDraft --jq .isDraft) || draft=
             if [[ "$draft" == false ]]; then

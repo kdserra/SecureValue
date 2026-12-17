@@ -23,10 +23,10 @@ test("stable notes only add the tag prefix to the stock heading", async () => {
 test("preview headings and comparison links use tags while package versions stay bare", async () => {
   const input = context("perf: optimize serialization");
   input.lastRelease.gitTag = "v3.1.5-preview";
-  input.nextRelease = { gitTag: "v3.1.6-preview", version: "3.1.6-preview" };
+  input.nextRelease = { gitTag: "v3.1.4.1-preview", version: "3.1.4.1-preview" };
   const notes = await generateNotes({ preview: true }, input);
-  assert.ok(notes.startsWith("## [v3.1.6-preview](https://github.com/kdserra/SecureValue/compare/v3.1.5-preview...v3.1.6-preview)"));
-  assert.equal(input.nextRelease.version, "3.1.6-preview");
+  assert.ok(notes.startsWith("## [v3.1.4.1-preview](https://github.com/kdserra/SecureValue/compare/v3.1.5-preview...v3.1.4.1-preview)"));
+  assert.equal(input.nextRelease.version, "3.1.4.1-preview");
 });
 
 test("preserve Markdown, links and breaking changes without repeating footers", async () => {

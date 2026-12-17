@@ -15,6 +15,7 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
 
@@ -25,6 +26,10 @@ if (args.Length != 1 || string.IsNullOrWhiteSpace(args[0]))
 }
 
 string version = args[0].Trim();
+
+// Unity Package Manager requires a three-part SemVer core. Keep the
+// fourth field in the prerelease label for Unity only.
+string unityVersion = Regex.Replace(version, @"^(\d+\.\d+\.\d+)\.(\d+)-preview$", "$1-preview.$2");
 string repoRoot = FindRepoRoot(Environment.CurrentDirectory);
 
 string packageJson = Path.Combine(repoRoot, "SecureValue.Unity", "package.json");
@@ -82,18 +87,18 @@ else
 	Console.WriteLine($"SecureValue.csproj version {currentCsproj} -> {version}");
 }
 
-if (currentJson == version)
+if (currentJson == unityVersion)
 {
-	Console.WriteLine($"package.json already at {version}");
+	Console.WriteLine($"package.json already at {unityVersion}");
 }
 else
 {
-	root["version"] = version;
+	root["version"] = unityVersion;
 	File.WriteAllText(
 		packageJson,
 		root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) + "\n"
 	);
-	Console.WriteLine($"package.json version {currentJson} -> {version}");
+	Console.WriteLine($"package.json version {currentJson} -> {unityVersion}");
 }
 
 return 0;
