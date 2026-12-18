@@ -681,7 +681,7 @@ values may make one harder to build or help detect its use.
   modify than managed assemblies: [Microsoft's NativeAOT guidance](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/).
 - **Source obfuscation** — [Obfuscar](https://github.com/obfuscar/obfuscar)
   is a free, open-source option offers symbol renaming, string encryption, and control-flow obfuscation for .NET projects.
-- **VMProtect** — [VMProtect](https://vmprotect.com/) provides code virtualization and mutation to increase resistance to decompilation and static analysis.
+- **VMProtect** — [VMProtect](https://vmpsoft.com/) provides code virtualization and mutation to increase resistance to decompilation and static analysis.
 
 <a id="license"></a>
 
