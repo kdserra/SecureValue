@@ -1,3 +1,10 @@
+## [v3.3.0](https://github.com/kdserra/SecureValue/compare/v3.2.0...v3.3.0) (2026-12-31)
+
+### Features
+
+* add support for immutable reads ([d28461f](https://github.com/kdserra/SecureValue/commit/d28461fe5e5c97cd849460d33b423b8f6269ede3))
+* promote to release ([1bc6d5a](https://github.com/kdserra/SecureValue/commit/1bc6d5a50f73765b0c78f7bc7d21d65b8a520059))
+
 ## [v3.2.0](https://github.com/kdserra/SecureValue/compare/v3.1.5...v3.2.0) (2026-12-17)
 
 ### Features
