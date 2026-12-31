@@ -34,9 +34,12 @@ namespace SecureValue
 
 		/// <summary>Tries to decrypt without throwing. Returns false when never assigned or tampered; tampering still raises <see cref="TamperingNotifier.TamperingDetected"/>.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		public bool TryDecrypt(out System.Text.Rune value)
+		public bool TryDecrypt(out System.Text.Rune value) => TryReadCore(out value, null);
+
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		internal bool TryReadCore(out System.Text.Rune value, SecureReadOperation? operation)
 		{
-			if (_cell.TryUnprotect(out ulong plain) && plain <= int.MaxValue)
+			if (_cell.TryUnprotect(out ulong plain, operation) && plain <= int.MaxValue)
 			{
 				return System.Text.Rune.TryCreate((int)plain, out value);
 			}

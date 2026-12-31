@@ -35,9 +35,12 @@ namespace SecureValue
 
 		/// <summary>Tries to decrypt without throwing. Returns false when never assigned or tampered; tampering still raises <see cref="TamperingNotifier.TamperingDetected"/>.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		public bool TryDecrypt(out sbyte value)
+		public bool TryDecrypt(out sbyte value) => TryReadCore(out value, null);
+
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		internal bool TryReadCore(out sbyte value, SecureReadOperation? operation)
 		{
-			if (_cell.TryUnprotect(out ulong plain))
+			if (_cell.TryUnprotect(out ulong plain, operation))
 			{
 				value = Bits.ToSByte(plain);
 				return true;

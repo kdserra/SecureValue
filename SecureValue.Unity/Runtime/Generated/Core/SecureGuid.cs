@@ -80,9 +80,12 @@ namespace SecureValue
 
 		/// <summary>Tries to decrypt without throwing. Returns false when never assigned or tampered; tampering still raises <see cref="TamperingNotifier.TamperingDetected"/>.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		public bool TryDecrypt(out Guid value)
+		public bool TryDecrypt(out Guid value) => TryReadCore(out value, null);
+
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		internal bool TryReadCore(out Guid value, SecureReadOperation? operation)
 		{
-			if (_cell.TryUnprotect(out ulong lo, out ulong hi))
+			if (_cell.TryUnprotect(out ulong lo, out ulong hi, operation))
 			{
 				value = Unpack(lo, hi);
 				return true;

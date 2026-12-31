@@ -952,6 +952,67 @@ namespace SecureValue
 			return false;
 		}
 
+		// Neither the serialized cache nor the heap arrays are ever written here.
+		internal SecureReadStatus ReadShared(
+			SecureReadOperation operation,
+			Span<char> destination,
+			bool measure,
+			out int count
+		)
+		{
+			count = 0;
+			if (IsUnset)
+				return SecureReadStatus.Unset;
+			if (!CanStackDecrypt())
+			{
+				operation.Observe();
+				return SecureReadStatus.Invalid;
+			}
+			bool a,
+				b;
+			KeySet keys;
+			if (_mode == StorageMode.Inline)
+				VerifyInlineStores(out keys, out a, out b);
+			else
+			{
+				VerifyHeap(out keys, out a, out b);
+				a &= _ciphers.Length == WordCountForLength(_length);
+				b &= _ciphersB.Length == WordCountForLength(_length);
+			}
+			if (!a || !b)
+				operation.Observe();
+			if (!a && !b)
+				return SecureReadStatus.Invalid;
+			if (!measure)
+			{
+				if (destination.Length < _length)
+					return SecureReadStatus.DestinationTooSmall;
+				var target = destination.Slice(0, _length);
+				try
+				{
+					if (!a)
+						keys = Vault.DeriveProcessKeys(_saltB);
+					if (_mode == StorageMode.Heap)
+						DecodeInto(keys, a ? _salt : _saltB, a ? _ciphers : _ciphersB, target);
+					else if (a)
+						DecodeInline(target, keys);
+					else
+					{
+						Span<ulong> words = stackalloc ulong[InlineCapacity / 4];
+						CopyInlineWords(words, true);
+						DecodeInto(keys, _saltB, words, target);
+					}
+				}
+				catch
+				{
+					target.Clear();
+					throw;
+				}
+			}
+			count = _length;
+			return a && b ? SecureReadStatus.Valid : SecureReadStatus.Recovered;
+		}
+
 		private void RecoverInto(
 			Span<char> destination,
 			bool primaryValid,

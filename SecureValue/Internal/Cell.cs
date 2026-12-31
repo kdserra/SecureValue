@@ -104,7 +104,7 @@ namespace SecureValue
 		/// Reassignment heals regardless.
 		/// </summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		public bool TryUnprotect(out ulong plain)
+		public bool TryUnprotect(out ulong plain, SecureReadOperation? operation = null)
 		{
 			if (IsUnset)
 			{
@@ -126,21 +126,35 @@ namespace SecureValue
 				plain = BlockCipher.DecryptCore(_cipher, k0, k1, k2, k3);
 				return true;
 			}
-			return TryRecover(okA, okB, new KeySet(k0, k1, k2, k3), out plain);
+			return TryRecover(operation, okA, okB, new KeySet(k0, k1, k2, k3), out plain);
 		}
 
-		private bool TryRecover(bool okA, bool okB, in KeySet primary, out ulong plain)
+		private bool TryRecover(
+			SecureReadOperation? operation,
+			bool okA,
+			bool okB,
+			in KeySet primary,
+			out ulong plain
+		)
 		{
 			if (okA || okB)
 			{
 				plain = okA
 					? BlockCipher.DecryptCore(_cipher, primary)
 					: BlockCipher.DecryptCore(_cipherB, Vault.DeriveProcessKeys(_saltB));
-				ResealBackup(plain, backup: okA);
-				TamperingNotifier.Raise();
+				if (operation == null)
+				{
+					ResealBackup(plain, backup: okA);
+					TamperingNotifier.Raise();
+				}
+				else
+					operation.Observe();
 				return true;
 			}
-			TamperingNotifier.Raise();
+			if (operation == null)
+				TamperingNotifier.Raise();
+			else
+				operation.Observe();
 			plain = 0UL;
 			return false;
 		}

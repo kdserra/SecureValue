@@ -35,9 +35,15 @@ namespace SecureValue
 
 		/// <summary>Tries to decrypt without throwing. Returns false when never assigned or tampered; tampering still raises <see cref="TamperingNotifier.TamperingDetected"/>.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		public bool TryDecrypt(out DateOnly value)
+		public bool TryDecrypt(out DateOnly value) => TryReadCore(out value, null);
+
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		internal bool TryReadCore(out DateOnly value, SecureReadOperation? operation)
 		{
-			if (_cell.TryUnprotect(out ulong plain) && plain <= (ulong)DateOnly.MaxValue.DayNumber)
+			if (
+				_cell.TryUnprotect(out ulong plain, operation)
+				&& plain <= (ulong)DateOnly.MaxValue.DayNumber
+			)
 			{
 				value = DateOnly.FromDayNumber((int)plain);
 				return true;

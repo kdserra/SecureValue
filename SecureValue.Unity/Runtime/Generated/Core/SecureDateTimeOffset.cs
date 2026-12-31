@@ -51,9 +51,12 @@ namespace SecureValue
 
 		/// <summary>Tries to decrypt without throwing. Returns false when never assigned or tampered; tampering still raises <see cref="TamperingNotifier.TamperingDetected"/>.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		public bool TryDecrypt(out DateTimeOffset value)
+		public bool TryDecrypt(out DateTimeOffset value) => TryReadCore(out value, null);
+
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		internal bool TryReadCore(out DateTimeOffset value, SecureReadOperation? operation)
 		{
-			if (_cell.TryUnprotect(out ulong ticks, out ulong packedOffset))
+			if (_cell.TryUnprotect(out ulong ticks, out ulong packedOffset, operation))
 			{
 				const int offsetBias = 1024;
 				const int maxMinutes = 14 * 60;

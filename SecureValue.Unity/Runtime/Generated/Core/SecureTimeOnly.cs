@@ -40,9 +40,15 @@ namespace SecureValue
 
 		/// <summary>Tries to decrypt without throwing. Returns false when never assigned or tampered; tampering still raises <see cref="TamperingNotifier.TamperingDetected"/>.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		public bool TryDecrypt(out TimeOnly value)
+		public bool TryDecrypt(out TimeOnly value) => TryReadCore(out value, null);
+
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		internal bool TryReadCore(out TimeOnly value, SecureReadOperation? operation)
 		{
-			if (_cell.TryUnprotect(out ulong plain) && plain < (ulong)TimeSpan.TicksPerDay)
+			if (
+				_cell.TryUnprotect(out ulong plain, operation)
+				&& plain < (ulong)TimeSpan.TicksPerDay
+			)
 			{
 				value = new TimeOnly(Bits.ToLong(plain));
 				return true;

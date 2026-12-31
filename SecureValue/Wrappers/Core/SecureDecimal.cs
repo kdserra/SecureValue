@@ -74,11 +74,14 @@ namespace SecureValue
 
 		/// <summary>Tries to decrypt without throwing. Returns false when never assigned or tampered; tampering still raises <see cref="TamperingNotifier.TamperingDetected"/>.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		public bool TryDecrypt(out decimal value)
+		public bool TryDecrypt(out decimal value) => TryReadCore(out value, null);
+
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		internal bool TryReadCore(out decimal value, SecureReadOperation? operation)
 		{
 			// The flags word permits only the sign bit and a scale from 0 through 28.
 			if (
-				_cell.TryUnprotect(out ulong lo, out ulong hi)
+				_cell.TryUnprotect(out ulong lo, out ulong hi, operation)
 				&& ((uint)(hi >> 32) & 0x7F00FFFFU) == 0
 				&& (byte)(hi >> 48) <= 28
 			)

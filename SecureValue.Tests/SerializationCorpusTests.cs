@@ -87,6 +87,63 @@ public class SerializationCorpusTests
 		}
 	}
 
+	[Fact]
+	public void ImmutableReadsMatchHistoricalCorpus()
+	{
+		using var document = Load("serialization-corpus.json");
+		var op = new SecureReadOperation();
+		var overloads = typeof(SecureReadOperation)
+			.GetMethods()
+			.Where(m => m.Name == nameof(SecureReadOperation.Read))
+			.ToDictionary(m => m.GetParameters()[0].ParameterType.GetElementType()!);
+		int covered = 0;
+		foreach (var entries in document.RootElement.GetProperty("Values").EnumerateObject())
+		{
+			var (wrapper, type) = Resolve(entries.Name);
+			if (!overloads.TryGetValue(wrapper, out var method))
+				continue;
+			covered++;
+			foreach (var entry in entries.Value.EnumerateArray())
+			{
+				object expected = Deserialize(entry.GetProperty("Value"), type);
+				object restored = Activator.CreateInstance(wrapper)!;
+				((ISecureSerialization)restored).LoadFromSerialized(
+					entry
+						.GetProperty("Serialized")
+						.EnumerateArray()
+						.Select(x => x.GetUInt32())
+						.ToArray()
+				);
+				if (restored is SecureString text)
+				{
+					var buffer = new char[((string)expected).Length];
+					try
+					{
+						Assert.Equal(
+							SecureReadStatus.Valid,
+							op.Read(in text, buffer, out int length)
+						);
+						Assert.Equal(buffer.Length, length);
+						Assert.True(((string)expected).AsSpan().SequenceEqual(buffer));
+					}
+					finally
+					{
+						Array.Clear(buffer);
+					}
+				}
+				else
+				{
+					object?[] args = { restored, null };
+					Assert.Equal(SecureReadStatus.Valid, method.Invoke(op, args));
+					Assert.Equal(expected, args[1]);
+				}
+			}
+		}
+		Assert.Equal(overloads.Count, covered);
+		op.Complete(true);
+		Assert.True(op.Drain());
+	}
+
 	private static JsonDocument Load(string fileName)
 	{
 		string path = Path.Combine(AppContext.BaseDirectory, "SerializationCorpus", fileName);

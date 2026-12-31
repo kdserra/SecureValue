@@ -147,7 +147,7 @@ namespace SecureValue
 		/// Reassignment heals regardless.
 		/// </summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		public bool TryUnprotect(out ulong lo, out ulong hi)
+		public bool TryUnprotect(out ulong lo, out ulong hi, SecureReadOperation? operation = null)
 		{
 			if (IsUnset)
 			{
@@ -175,21 +175,36 @@ namespace SecureValue
 				OpenPair(k0, k1, k2, k3, out lo, out hi);
 				return true;
 			}
-			return TryRecover(okA, okB, new KeySet(k0, k1, k2, k3), out lo, out hi);
+			return TryRecover(operation, okA, okB, new KeySet(k0, k1, k2, k3), out lo, out hi);
 		}
 
-		private bool TryRecover(bool okA, bool okB, in KeySet primary, out ulong lo, out ulong hi)
+		private bool TryRecover(
+			SecureReadOperation? operation,
+			bool okA,
+			bool okB,
+			in KeySet primary,
+			out ulong lo,
+			out ulong hi
+		)
 		{
 			if (okA || okB)
 			{
 				(lo, hi) = okA
 					? DecryptPair(_salt, _cipherLo, _cipherHi, primary)
 					: DecryptPair(_saltB, _cipherLoB, _cipherHiB, Vault.DeriveProcessKeys(_saltB));
-				ResealBackup(lo, hi, backup: okA);
-				TamperingNotifier.Raise();
+				if (operation == null)
+				{
+					ResealBackup(lo, hi, backup: okA);
+					TamperingNotifier.Raise();
+				}
+				else
+					operation.Observe();
 				return true;
 			}
-			TamperingNotifier.Raise();
+			if (operation == null)
+				TamperingNotifier.Raise();
+			else
+				operation.Observe();
 			lo = 0UL;
 			hi = 0UL;
 			return false;

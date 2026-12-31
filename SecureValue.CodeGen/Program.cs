@@ -129,6 +129,7 @@ foreach (WrapperSpec spec in Spec.All)
 	);
 }
 
+expected.Add(GenWriter.WriteReads(repoRoot, checkOnly, ref changed));
 changed += GenWriter.CheckStaleOutputs(
 	Path.Combine(repoRoot, "SecureValue", "Wrappers"),
 	expected,

@@ -5,6 +5,7 @@
 //------------------------------------------------------------------------------
 #nullable enable
 using System;
+using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Threading;
 
@@ -17,7 +18,15 @@ namespace SecureValue
 	/// </summary>
 	public static class TamperingNotifier
 	{
-		private static Action? _handlers;
+		private static readonly object Gate = new object();
+
+		// A reservation holds only an upper bound on subscription IDs, never listener references.
+		private static readonly List<(long Id, Action Handler)> Listeners =
+			new List<(long, Action)>();
+		private static long nextId;
+		private static volatile object session = new object();
+		internal static object Session => session;
+
 		private static int _dispatchCount;
 
 		/// <summary>Per-process CSPRNG domain salt for the detection codes. </summary>
@@ -52,33 +61,32 @@ namespace SecureValue
 		{
 			add
 			{
-				Action? current,
-					combined;
-				do
-				{
-					current = _handlers;
-					combined = (Action?)Delegate.Combine(current, value);
-				} while (
-					!ReferenceEquals(
-						Interlocked.CompareExchange(ref _handlers, combined, current),
-						current
-					)
-				);
+				if (value == null)
+					return;
+				lock (Gate)
+					foreach (Action handler in value.GetInvocationList())
+						Listeners.Add((++nextId, handler));
 			}
 			remove
 			{
-				Action? current,
-					combined;
-				do
+				if (value == null)
+					return;
+				var parts = value.GetInvocationList();
+				lock (Gate)
 				{
-					current = _handlers;
-					combined = (Action?)Delegate.Remove(current, value);
-				} while (
-					!ReferenceEquals(
-						Interlocked.CompareExchange(ref _handlers, combined, current),
-						current
-					)
-				);
+					// Delegate.Remove removes the last matching contiguous invocation list.
+					for (int i = Listeners.Count - parts.Length; i >= 0; i--)
+					{
+						int j = 0;
+						while (j < parts.Length && Listeners[i + j].Handler.Equals(parts[j]))
+							j++;
+						if (j == parts.Length)
+						{
+							Listeners.RemoveRange(i, j);
+							break;
+						}
+					}
+				}
 			}
 		}
 
@@ -95,27 +103,78 @@ namespace SecureValue
 			{
 				return;
 			}
-			_handlers = null;
-			_dispatchCount = 0;
-			Volatile.Write(ref _detectionHash, H(false));
+
+			Reset(true);
 		}
 #endif
 
-		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		internal static void Raise()
+		private static bool Detect()
 		{
 			Volatile.Write(ref _detectionHash, H(true));
-			if (Interlocked.Increment(ref _dispatchCount) <= MaxTamperDispatches)
+			if (_dispatchCount >= MaxTamperDispatches)
+				return false;
+			_dispatchCount++;
+			return true;
+		}
+
+		internal static void Raise()
+		{
+			Action? handlers = null;
+			lock (Gate)
 			{
-				_handlers?.Invoke();
+				if (!Detect())
+					return;
+				foreach (var entry in Listeners)
+					handlers += entry.Handler;
+			}
+			handlers?.Invoke();
+		}
+
+		internal static long Reserve(object expected)
+		{
+			lock (Gate)
+				return session == expected && Detect() ? nextId : 0;
+		}
+
+		internal static void Deliver(object expected, long cutoff)
+		{
+			long last = 0;
+			while (true)
+			{
+				Action? handler = null;
+				lock (Gate)
+				{
+					if (session != expected)
+						return;
+					foreach (var entry in Listeners)
+					{
+						if (entry.Id > cutoff)
+							break;
+						if (entry.Id <= last)
+							continue;
+						last = entry.Id;
+						handler = entry.Handler;
+						break;
+					}
+				}
+				if (handler == null)
+					return;
+				handler();
 			}
 		}
 
-		/// <summary>Internal test hook: resets the dispatch throttle and detection flag.</summary>
-		internal static void ResetThrottleForTesting()
+		internal static void ResetThrottleForTesting() => Reset(false);
+
+		private static void Reset(bool clear)
 		{
-			Interlocked.Exchange(ref _dispatchCount, 0);
-			Volatile.Write(ref _detectionHash, H(false));
+			lock (Gate)
+			{
+				if (clear)
+					Listeners.Clear();
+				_dispatchCount = 0;
+				Volatile.Write(ref _detectionHash, H(false));
+				session = new object();
+			}
 		}
 	}
 }

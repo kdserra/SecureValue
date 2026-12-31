@@ -51,9 +51,12 @@ namespace SecureValue.Unity
 
 		/// <summary>Tries to decrypt without throwing. Returns false when never assigned or tampered; tampering still raises <see cref="TamperingNotifier.TamperingDetected"/>.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		public bool TryDecrypt(out Vector4 value)
+		public bool TryDecrypt(out Vector4 value) => TryReadCore(out value, null);
+
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		internal bool TryReadCore(out Vector4 value, SecureReadOperation? operation)
 		{
-			if (_cell.TryUnprotect(out ulong lo, out ulong hi))
+			if (_cell.TryUnprotect(out ulong lo, out ulong hi, operation))
 			{
 				value = new Vector4(
 					Bits.ToFloat(lo),

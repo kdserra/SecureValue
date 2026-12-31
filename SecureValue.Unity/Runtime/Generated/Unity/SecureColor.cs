@@ -51,9 +51,12 @@ namespace SecureValue.Unity
 
 		/// <summary>Tries to decrypt without throwing. Returns false when never assigned or tampered; tampering still raises <see cref="TamperingNotifier.TamperingDetected"/>.</summary>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		public bool TryDecrypt(out Color value)
+		public bool TryDecrypt(out Color value) => TryReadCore(out value, null);
+
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		internal bool TryReadCore(out Color value, SecureReadOperation? operation)
 		{
-			if (_cell.TryUnprotect(out ulong lo, out ulong hi))
+			if (_cell.TryUnprotect(out ulong lo, out ulong hi, operation))
 			{
 				value = new Color(
 					Bits.ToFloat(lo),
